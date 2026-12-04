@@ -176,7 +176,10 @@ export default class PGPController {
     // The pass card is rendered off-screen, rasterised with html2canvas and
     // posted to the mail API, which shows it inline in the message body and
     // attaches it so the parent can save or print it.
-    const processEmails = async (studentsToEmail) => {
+    // recipient 'parent' (default) sends the pass with a Confirm receipt button;
+    // 'student' sends it to the student's own address after a parent confirmed.
+    const processEmails = async (studentsToEmail, recipient = 'parent') => {
+      const toStudent = recipient === 'student';
       const modal = document.getElementById('modal-bulk-email');
       const statusText = document.getElementById('bulk-email-status');
       const progressBar = document.getElementById('bulk-email-progress-bar');
@@ -217,8 +220,9 @@ export default class PGPController {
           statusText.textContent = `Generating ID & Sending ${i + 1} of ${total}...`;
           progressBar.style.width = `${(i / total) * 100}%`;
 
-          if (!student.parentEmail || !student.parentEmail.includes('@')) {
-            console.warn('Skipping student without valid parent email:', student.name);
+          const recipientEmail = toStudent ? student.studentEmail : student.parentEmail;
+          if (!recipientEmail || !recipientEmail.includes('@')) {
+            console.warn(`Skipping student without valid ${recipient} email:`, student.name);
             skippedCount++;
             continue;
           }
@@ -261,9 +265,11 @@ export default class PGPController {
             // Goes through AppController so a non-2xx response is treated as a
             // failure instead of being reported to the user as a success.
             await controller.sendParentEmail({
-              email_type: 'pgp_delivery',
-              to_name: student.parentName || 'Parent/Guardian',
-              to_email: student.parentEmail,
+              email_type: toStudent ? 'pgp_student' : 'pgp_delivery',
+              to_name: toStudent ? student.name : (student.parentName || 'Parent/Guardian'),
+              to_email: recipientEmail,
+              // Lets the API sign the parent's Confirm receipt link.
+              student_id: student.id,
               student_name: student.name,
               grade: student.grade + (student.section ? ' - ' + student.section : ''),
               pgp_no: student.pgp,
@@ -311,6 +317,24 @@ export default class PGPController {
         if (student) {
           processEmails([student]);
         }
+      });
+    });
+
+    document.querySelectorAll('.btn-send-student').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const id = e.currentTarget.dataset.id;
+        const student = controller.model.students.find(s => s.id === id);
+        if (!student || !student.parentConfirmedAt) return;
+        if (!student.studentEmail) {
+          controller.view.showToast('Add a student email in Students first.', 'error');
+          return;
+        }
+        const ok = await Dialog.confirm(
+          'Send to Student',
+          `Email the gate pass to ${student.name} at ${student.studentEmail}?`,
+          { confirmText: 'Send', type: 'primary' }
+        );
+        if (ok) processEmails([student], 'student');
       });
     });
 

@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const nodemailer = require('nodemailer');
 const { rejected, rejectedUnlessStaff } = require('./_lib/request-guard');
+const { confirmUrl } = require('./_lib/confirm-token');
 
 const DEFAULT_FROM_NAME = 'Southville Gatepass System';
 const BRAND = '#341539';
@@ -155,7 +156,19 @@ function buildShell({ body, preheader, logoUrl }) {
 </body></html>`;
 }
 
-function buildPgpEmail(data, attachment, logoUrl) {
+function confirmButton(link) {
+  if (!link) return '';
+  const href = escapeHtml(link);
+  return `
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;"><tr><td align="center" style="padding:20px 22px;background:#eefaf6;border:1px solid #c9eee2;border-radius:6px;">
+<p style="margin:0 0 14px;font-family:${FONT};font-size:14px;line-height:1.6;color:${INK};">Please let the school know you received this pass.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${BRAND}" style="border-radius:6px;">
+<a href="${href}" target="_blank" style="display:inline-block;padding:12px 28px;font-family:${FONT};font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:6px;">Confirm receipt</a>
+</td></tr></table>
+</td></tr></table>`;
+}
+
+function buildPgpEmail(data, attachment, logoUrl, confirmLink) {
   const student = escapeHtml(data.studentName);
   const grade = escapeHtml(data.grade || '—');
   const pgpNo = escapeHtml(data.pgpNo || '—');
@@ -171,14 +184,44 @@ function buildPgpEmail(data, attachment, logoUrl) {
   ['Grade & Section', grade],
   ['PGP No.', `<span style="font-family:'Courier New',monospace;color:${BRAND};letter-spacing:1px;">${pgpNo}</span>`]
 ])}</table>
-</td></tr></table>
+</td></tr></table>${confirmButton(confirmLink)}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:14px 16px;background:#fff8e6;border:1px solid #f3e3b3;border-radius:6px;font-family:${FONT};font-size:13px;line-height:1.6;color:#6b5312;"><strong>Keep this pass private.</strong> The QR code and pass information identify your child at the gate.</td></tr></table>`;
 
   return {
     subject: `Permanent Gate Pass - ${data.studentName}`,
     preheader: `Permanent Gate Pass for ${data.studentName}. The complete pass is attached.`,
     html: buildShell({ body, preheader: `Permanent Gate Pass for ${data.studentName}. The complete pass is attached.`, logoUrl }),
-    text: `Dear ${data.toName || 'Parent/Guardian'},\n\nThe complete Permanent Gate Pass ID for ${data.studentName} is attached to this email.\n\nName: ${data.studentName}\nGrade & Section: ${data.grade || '—'}\nPGP No.: ${data.pgpNo || '—'}\n\nPlease keep the attached pass private.\n`,
+    text: `Dear ${data.toName || 'Parent/Guardian'},\n\nThe complete Permanent Gate Pass ID for ${data.studentName} is attached to this email.\n\nName: ${data.studentName}\nGrade & Section: ${data.grade || '—'}\nPGP No.: ${data.pgpNo || '—'}\n\n${confirmLink ? `Please confirm you received this pass: ${confirmLink}\n\n` : ''}Please keep the attached pass private.\n`,
+    attachments: attachment ? [{ filename: attachment.filename, content: attachment.buffer, contentType: attachment.contentType }] : []
+  };
+}
+
+// Sent from the registry's "Send to student" button once a parent has
+// confirmed. Same pass card, addressed to the student, no confirm button.
+function buildStudentPgpEmail(data, attachment, logoUrl) {
+  const student = escapeHtml(data.studentName);
+  const grade = escapeHtml(data.grade || '—');
+  const pgpNo = escapeHtml(data.pgpNo || '—');
+  const preheader = `Your Permanent Gate Pass is attached.`;
+
+  const body = `
+<p style="margin:0 0 16px;font-family:${FONT};font-size:15px;line-height:1.65;color:${INK};">Hi ${student},</p>
+<p style="margin:0 0 22px;font-family:${FONT};font-size:15px;line-height:1.7;color:${INK};">Your Permanent Gate Pass is attached to this email. Your parent or guardian has confirmed it. Keep it on your phone or print it, and show it at the gate when you leave campus.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px;"><tr><td style="padding:20px 22px;background:${PANEL};border-left:4px solid ${BRAND};border-radius:6px;">
+<p style="margin:0 0 12px;font-family:${FONT};font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:${BRAND};">Permanent Gate Pass</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${detailsTable([
+  ['Name', student],
+  ['Grade & Section', grade],
+  ['PGP No.', `<span style="font-family:'Courier New',monospace;color:${BRAND};letter-spacing:1px;">${pgpNo}</span>`]
+])}</table>
+</td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:14px 16px;background:#fff8e6;border:1px solid #f3e3b3;border-radius:6px;font-family:${FONT};font-size:13px;line-height:1.6;color:#6b5312;"><strong>Keep this pass private.</strong> Don't share the QR code. It identifies you at the gate.</td></tr></table>`;
+
+  return {
+    subject: `Your Permanent Gate Pass - ${data.studentName}`,
+    preheader,
+    html: buildShell({ body, preheader, logoUrl }),
+    text: `Hi ${data.studentName},\n\nYour Permanent Gate Pass is attached to this email. Your parent or guardian has confirmed it.\n\nName: ${data.studentName}\nGrade & Section: ${data.grade || '—'}\nPGP No.: ${data.pgpNo || '—'}\n\nKeep this pass private.\n`,
     attachments: attachment ? [{ filename: attachment.filename, content: attachment.buffer, contentType: attachment.contentType }] : []
   };
 }
@@ -441,7 +484,7 @@ module.exports = async function handler(req, res) {
   }
 
   const emailType = clean(body.email_type, 'exit_notification');
-  if (!['pgp_delivery', 'exit_notification'].includes(emailType)) {
+  if (!['pgp_delivery', 'pgp_student', 'exit_notification'].includes(emailType)) {
     return res.status(400).json({ success: false, message: 'Unsupported email type.' });
   }
   const data = {
@@ -450,13 +493,14 @@ module.exports = async function handler(req, res) {
     studentName: clean(body.student_name, 'Student'),
     grade: clean(body.grade),
     pgpNo: clean(body.pgp_no),
+    studentId: clean(body.student_id),
     gateName: clean(body.gate_name),
     exitTime: clean(body.exit_time),
     exitDate: clean(body.exit_date)
   };
 
   for (const [key, max] of [
-    ['to_name', 200], ['student_name', 200], ['grade', 120], ['pgp_no', 80],
+    ['to_name', 200], ['student_name', 200], ['grade', 120], ['pgp_no', 80], ['student_id', 80],
     ['gate_name', 120], ['exit_time', 80], ['exit_date', 120]
   ]) {
     if (String(body[key] ?? '').length > max) {
@@ -464,16 +508,25 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  const needsAttachment = emailType === 'pgp_delivery';
+  const needsAttachment = emailType === 'pgp_delivery' || emailType === 'pgp_student';
   const attachment = needsAttachment ? decodeAttachment(body) : null;
   if (needsAttachment && !attachment) {
     return res.status(400).json({ success: false, message: 'The Permanent Gate Pass image attachment is missing or invalid.' });
   }
 
   const logoUrl = getLogoUrl(req);
-  const message = emailType === 'pgp_delivery'
-    ? buildPgpEmail(data, attachment, logoUrl)
-    : buildExitEmail(data, logoUrl);
+  // The confirm link is added only when PASS_CONFIRM_SECRET is set and the
+  // caller named the student, so deployments without the secret keep sending
+  // the same email as before.
+  let message;
+  if (emailType === 'pgp_delivery') {
+    const link = data.studentId ? confirmUrl(req, data.studentId, data.pgpNo || data.studentId) : '';
+    message = buildPgpEmail(data, attachment, logoUrl, link);
+  } else if (emailType === 'pgp_student') {
+    message = buildStudentPgpEmail(data, attachment, logoUrl);
+  } else {
+    message = buildExitEmail(data, logoUrl);
+  }
 
   try {
     const accessToken = await getAccessToken(config);

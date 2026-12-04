@@ -243,6 +243,10 @@ export default class AppModel {
       vehicleDetails: s.VehicleDetails || '',
       parentName: s.ParentName || '',
       parentEmail: s.ParentEmail || '',
+      studentEmail: s.StudentEmail || '',
+      // Set by Code.gs when the parent presses Confirm in the gate pass email.
+      // Read-only here: mapStudentToSheet leaves it out so an edit never clears it.
+      parentConfirmedAt: s.ParentConfirmedAt ? String(s.ParentConfirmedAt) : '',
       phone: String(s.ParentMobile || ''),
       address: s.Address || '',
       // Photo is normally a Google Drive URL. Accept common alternate
@@ -265,6 +269,8 @@ export default class AppModel {
       Arrangements: s.arrangements || '',
       ParentName: s.parentName || '',
       ParentEmail: s.parentEmail || '',
+      // undefined (a cached record from before this column existed) keeps the cell.
+      StudentEmail: s.studentEmail === undefined ? undefined : (s.studentEmail || ''),
       ParentMobile: s.phone || '',
       PreferredGate: s.preferredGate || '',
       VehicleDetails: s.vehicleDetails || '',

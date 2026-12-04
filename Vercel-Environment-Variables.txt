@@ -14,6 +14,10 @@ Optional:
 GMAIL_FROM_NAME = Southville Gatepass System
 APP_BASE_URL = https://e-gate-pass-theta.vercel.app
 
+Parent confirmation (Confirm receipt button in the gate pass email):
+PASS_CONFIRM_SECRET = (long random string; save the same value in Apps Script > Project Settings > Script Properties)
+APP_BASE_URL must be the production domain (https://pgp.southville.edu.ph) so the confirm link points there.
+
 Required only when using the OAuth helper endpoints to generate a new refresh token:
 GOOGLE_REDIRECT_URI = https://e-gate-pass-theta.vercel.app/api/oauth-callback
 
