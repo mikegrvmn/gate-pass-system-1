@@ -99,6 +99,7 @@ export default class StudentsController {
           const parentName = document.getElementById('w-parent-name').value.trim();
           const parentEmail = document.getElementById('w-parent-email').value.trim();
           const parentPhone = document.getElementById('w-parent-phone').value.trim();
+          const studentEmail = document.getElementById('w-student-email').value.trim();
           let hasError = false;
           if (!parentName) {
             StudentsController.showFieldError('w-parent-name', 'Guardian Name is required');
@@ -120,6 +121,10 @@ export default class StudentsController {
             StudentsController.showFieldError('w-parent-phone', 'Enter a valid PH mobile number (09XX XXX XXXX)');
             controller.view.showToast('Invalid phone number format', 'error'); return;
           }
+          if (studentEmail && !emailRegex.test(studentEmail)) {
+            StudentsController.showFieldError('w-student-email', 'Please enter a valid email address');
+            controller.view.showToast('Please enter a valid student email address', 'error'); return;
+          }
           document.getElementById('r-name').textContent = document.getElementById('w-name').value;
           document.getElementById('r-studid').textContent = document.getElementById('w-studid').value;
           document.getElementById('r-grade').textContent = document.getElementById('w-grade').value;
@@ -128,6 +133,7 @@ export default class StudentsController {
           document.getElementById('r-vehicle').textContent = document.getElementById('w-vehicle').value || 'None';
           document.getElementById('r-guardian').textContent = document.getElementById('w-parent-name').value;
           document.getElementById('r-email').textContent = document.getElementById('w-parent-email').value;
+          document.getElementById('r-student-email').textContent = studentEmail || 'None';
         }
         if (controller.currentWizardStep < 4) {
           controller.goToWizardStep(controller.currentWizardStep + 1);
@@ -233,6 +239,7 @@ export default class StudentsController {
         parentName: document.getElementById('edit-parent-name').value.trim(),
         parentEmail: document.getElementById('edit-parent-email').value.trim(),
         parentPhone: document.getElementById('edit-parent-phone').value.trim(),
+        studentEmail: document.getElementById('edit-student-email').value.trim(),
         address: document.getElementById('edit-address').value.trim(),
         photo: controller.editPhotoData || null
       };
@@ -261,6 +268,7 @@ export default class StudentsController {
         const grade = document.getElementById('edit-grade').value;
         const parentEmail = document.getElementById('edit-parent-email').value.trim();
         const parentPhone = document.getElementById('edit-parent-phone').value.trim();
+        const studentEmail = document.getElementById('edit-student-email').value.trim();
 
         const gate = document.getElementById('edit-gate').value;
         const arrangements = document.getElementById('edit-arrangements').value;
@@ -283,6 +291,10 @@ export default class StudentsController {
           StudentsController.showFieldError('edit-parent-phone', 'Enter a valid PH mobile number (09XX XXX XXXX)');
           controller.view.showToast('Invalid phone number format', 'error'); return;
         }
+        if (studentEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail)) {
+          StudentsController.showFieldError('edit-student-email', 'Please enter a valid email address');
+          controller.view.showToast('Please enter a valid student email address', 'error'); return;
+        }
 
         const student = controller.model.students.find(s => String(s.id) === String(id));
         const section = document.getElementById('edit-section').value.trim();
@@ -302,6 +314,7 @@ export default class StudentsController {
           vehicleDetails: document.getElementById('edit-vehicle').value,
           parentName: document.getElementById('edit-parent-name').value.trim(),
           parentEmail,
+          studentEmail,
           phone: parentPhone,
           address: document.getElementById('edit-address').value.trim()
         };
@@ -680,6 +693,7 @@ export default class StudentsController {
         document.getElementById('edit-parent-name').value = student.parentName || '';
         document.getElementById('edit-parent-email').value = student.parentEmail || '';
         document.getElementById('edit-parent-phone').value = student.phone || '';
+        document.getElementById('edit-student-email').value = student.studentEmail || '';
         document.getElementById('edit-address').value = student.address || '';
 
         controller.editPhotoData = null;
@@ -708,6 +722,7 @@ export default class StudentsController {
           parentName: document.getElementById('edit-parent-name').value.trim(),
           parentEmail: document.getElementById('edit-parent-email').value.trim(),
           parentPhone: document.getElementById('edit-parent-phone').value.trim(),
+          studentEmail: document.getElementById('edit-student-email').value.trim(),
           address: document.getElementById('edit-address').value.trim(),
           photo: controller.editPhotoData || null
         });
@@ -1044,6 +1059,7 @@ export default class StudentsController {
         const sectionIdx = headers.indexOf('section');
         const parentNameIdx = headers.indexOf('parentname');
         const parentEmailIdx = headers.indexOf('parentemail');
+        const studentEmailIdx = headers.indexOf('studentemail');
         const phoneIdx = headers.indexOf('phone');
         const gateIdx = headers.indexOf('preferredgate');
         const arrangementsIdx = headers.indexOf('arrangements');
@@ -1091,6 +1107,7 @@ export default class StudentsController {
             vehicleDetails: vehicleIdx >= 0 ? (row[vehicleIdx]?.trim() || '') : '',
             parentName: parentNameIdx >= 0 ? (row[parentNameIdx]?.trim() || '') : '',
             parentEmail: parentEmailIdx >= 0 ? (row[parentEmailIdx]?.trim() || '') : '',
+            studentEmail: studentEmailIdx >= 0 ? (row[studentEmailIdx]?.trim() || '') : '',
             phone: phoneIdx >= 0 ? (row[phoneIdx]?.trim() || '') : '',
             photo: '',
             pgp: pgpId,

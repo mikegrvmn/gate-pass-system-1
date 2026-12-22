@@ -644,6 +644,8 @@ export default class AppController {
     const parentName = document.getElementById('w-parent-name').value.trim();
     const parentEmail = document.getElementById('w-parent-email').value.trim();
     const parentPhone = document.getElementById('w-parent-phone').value.trim();
+    const studentEmailInput = document.getElementById('w-student-email');
+    const studentEmail = studentEmailInput ? studentEmailInput.value.trim() : '';
 
     // Generate unique PGP ID: format {YY}{S}{GG}-{NNN} e.g. "26A07-001"
     const pgpId = generatePGP(grade, section, this.model.students);
@@ -660,6 +662,7 @@ export default class AppController {
       vehicleDetails: vehicle,
       parentName,
       parentEmail,
+      studentEmail,
       phone: parentPhone,
       address: '',
       photo: this.tempPhotoData || '',

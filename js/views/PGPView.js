@@ -157,8 +157,32 @@ export default class PGPView {
       const passName = String(p.name || p.studentName || p.studid || 'Unknown Student');
       const passStatus = String(p.status || 'unknown');
 
+      // Parent pressed Confirm in the gate pass email: a soft green row and a
+      // small chip, with "Send to student" beside it.
+      const confirmedAt = p.parentConfirmedAt ? new Date(p.parentConfirmedAt) : null;
+      const isConfirmed = !!p.parentConfirmedAt;
+      const confirmedLabel = confirmedAt && !Number.isNaN(confirmedAt.getTime())
+        ? confirmedAt.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' })
+        : '';
+      const hasStudentEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(p.studentEmail || ''));
+      const rowStyle = isConfirmed
+        ? 'background: rgba(22,163,74,0.05); box-shadow: inset 3px 0 0 rgba(22,163,74,0.55);'
+        : '';
+      const confirmedBlock = isConfirmed ? `
+            <div class="pgp-confirmed" style="display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap;">
+              <span title="Parent confirmed receipt${confirmedLabel ? ' on ' + escapeHTML(confirmedLabel) : ''}" style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--green); background: var(--green-s); padding: 2px 8px; border-radius: 99px;">
+                ✓ Parent confirmed${confirmedLabel ? ` · ${escapeHTML(confirmedLabel)}` : ''}
+              </span>
+              <button class="btn btn-ghost btn-sm btn-send-student" data-id="${escapeHTML(p.id)}"
+                ${hasStudentEmail ? '' : 'disabled'}
+                data-tooltip="${hasStudentEmail ? 'Email Pass to ' + escapeHTML(p.studentEmail) : 'Add a student email in Students first'}"
+                style="padding: 2px 8px; font-size: 11px; color: var(--green);${hasStudentEmail ? '' : ' opacity: 0.5; cursor: not-allowed;'}">
+                ${Icons['mail'](12)} Send to student
+              </button>
+            </div>` : '';
+
       return `
-        <tr data-status="${escapeHTML(passStatus)}">
+        <tr data-status="${escapeHTML(passStatus)}"${isConfirmed ? ' data-confirmed="true"' : ''} style="${rowStyle}">
           <td style="text-align: center;">
             <input type="checkbox" class="pgp-row-cb" aria-label="Select ${escapeHTML(passName)}" data-id="${p.id}">
           </td>
@@ -181,7 +205,7 @@ export default class PGPView {
             <div style="font-size: 11px; color: var(--text3);">${escapeHTML(p.section || '—')}</div>
           </td>
           <td>
-            <span class="badge" style="${badgeStyle}">${escapeHTML(passStatus.toUpperCase())}</span>
+            <span class="badge" style="${badgeStyle}">${escapeHTML(passStatus.toUpperCase())}</span>${confirmedBlock}
           </td>
           <td>
             <div class="flex gap-8 row-actions">

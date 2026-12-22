@@ -300,6 +300,11 @@ export default class StudentsView {
                     <div class="form-error" id="err-w-parent-phone"></div>
                   </div>
                 </div>
+                <div class="form-group" style="margin-top: 12px;">
+                  <label for="w-student-email">Student Email (Optional)</label>
+                  <input type="email" id="w-student-email" class="form-input" placeholder="Used for Send to student, after the parent confirms" maxlength="200">
+                  <div class="form-error" id="err-w-student-email"></div>
+                </div>
               </div>
 
               <!-- Step 4: Review -->
@@ -315,6 +320,7 @@ export default class StudentsView {
                     <div style="grid-column: 1 / -1;"><strong>Vehicle:</strong> <span id="r-vehicle"></span></div>
                     <div style="grid-column: 1 / -1; margin-top:8px;"><strong>Guardian:</strong> <span id="r-guardian"></span></div>
                     <div style="grid-column: 1 / -1;"><strong>Email:</strong> <span id="r-email"></span></div>
+                    <div style="grid-column: 1 / -1;"><strong>Student Email:</strong> <span id="r-student-email"></span></div>
                   </div>
                 </div>
                 <div class="alert alert-success" style="margin-top: 16px; background: var(--green-s); color: var(--green); padding: 12px; border-radius: var(--radius-sm); font-size: 12px;">
@@ -346,7 +352,7 @@ export default class StudentsView {
                 <div style="font-weight: 700; font-size: 13px; color: var(--blue);">CSV Format Guide</div>
                 <div style="font-size: 11.5px; color: var(--text2); margin-top: 2px;">
                   Required columns: <strong>name, studid, grade, preferredgate, arrangements</strong><br>
-                  Optional columns: <strong>section, schoolyear, parentname, parentemail, phone</strong><br>
+                  Optional columns: <strong>section, schoolyear, parentname, parentemail, phone, studentemail</strong><br>
                   First row must be headers. Duplicate Student IDs will be skipped.
                 </div>
               </div>
@@ -571,6 +577,11 @@ export default class StudentsView {
                 <label for="edit-parent-phone">Mobile Number</label>
                 <input type="text" id="edit-parent-phone" class="form-input" placeholder="09XX XXX XXXX" maxlength="13">
                 <div class="form-error" id="err-edit-parent-phone"></div>
+              </div>
+              <div class="form-group">
+                <label for="edit-student-email">Student Email</label>
+                <input type="email" id="edit-student-email" class="form-input" placeholder="Used for Send to student" maxlength="200">
+                <div class="form-error" id="err-edit-student-email"></div>
               </div>
 
               <div style="font-weight: 700; font-size: 13px; color: var(--primary); margin-bottom: 12px; margin-top: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">Address</div>

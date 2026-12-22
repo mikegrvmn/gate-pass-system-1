@@ -100,7 +100,7 @@ function handleRequest(e) {
       addGate: true, updateGate: true, removeGate: true,
       addStudent: true, updateStudent: true, updateStudentStatus: true, removeStudent: true,
       addLog: true,
-      submitApplication: true, uploadPhoto: true
+      submitApplication: true, uploadPhoto: true, confirmParent: true
     };
     if (postOnlyActions[action] && (!e || !e.postData || !String(e.postData.contents || '').trim())) {
       throw new Error('POST request with a JSON body required for this action.');
@@ -192,6 +192,11 @@ function handleRequest(e) {
         result = submitApplication(neutralizeFormulas_(readBody_(e)));
         break;
 
+      // ── PARENT CONFIRMATION (from the gate pass email's Confirm button) ──
+      case 'confirmParent':
+        result = confirmParent_(readBody_(e));
+        break;
+
       // ── PHOTO UPLOAD to Google Drive (WebP only) ──
       case 'uploadPhoto':
         // Without a session the upload gets a unique file name, so the public
@@ -232,7 +237,9 @@ function handleRequest(e) {
 // use it to recover from a broken rollout, and switch it back.
 
 // Actions anyone may call: what the public application form needs.
-var PUBLIC_ACTIONS = ['login', 'getGates', 'submitApplication', 'uploadPhoto'];
+// confirmParent comes from /api/confirm-pass with no session; confirmParent_
+// re-checks the signed PASS_CONFIRM_SECRET token itself.
+var PUBLIC_ACTIONS = ['login', 'getGates', 'submitApplication', 'uploadPhoto', 'confirmParent'];
 
 // Who may call every other action. Roles match the 'role' column of the users tab.
 var ACTION_ROLES = {
@@ -663,6 +670,67 @@ function updateField(sheetName, id, field, value) {
   throw new Error('Row with ID "' + id + '" not found in sheet "' + sheetName + '"');
 }
 
+// ════════════════════════════════════════════════════════════════
+// PARENT CONFIRMATION
+// The gate pass email carries a "Confirm receipt" link signed by the Vercel
+// API with PASS_CONFIRM_SECRET. The same secret must be saved here under
+// Project Settings > Script Properties > PASS_CONFIRM_SECRET. Without it every
+// confirmation is refused, because this Web App URL is public and an unsigned
+// request could otherwise mark any student as confirmed.
+// The students sheet needs a 'ParentConfirmedAt' column.
+// ════════════════════════════════════════════════════════════════
+
+function confirmTokenFor_(secret, id, pgp) {
+  var bytes = Utilities.computeHmacSha256Signature(
+    String(id).trim() + '|' + String(pgp || id).trim(), secret, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) {
+    var v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? '0' + v : v;
+  }).join('');
+}
+
+function sameText_(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function confirmParent_(data) {
+  var secret = PropertiesService.getScriptProperties().getProperty('PASS_CONFIRM_SECRET');
+  if (!secret) throw new Error('Parent confirmation is not configured (PASS_CONFIRM_SECRET is missing).');
+
+  var id = String(data.id || '').trim();
+  var pgp = String(data.pgp || id).trim();
+  var token = String(data.token || '').trim().toLowerCase();
+  if (!id || !sameText_(confirmTokenFor_(secret, id, pgp), token)) {
+    throw new Error('Confirmation link is not valid.');
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sheet = getConfiguredSpreadsheet_().getSheetByName('students');
+    if (!sheet) throw new Error('Sheet tab "students" not found.');
+    var values = sheet.getDataRange().getValues();
+    var headers = values[0];
+    var col = headers.indexOf('ParentConfirmedAt');
+    if (col === -1) throw new Error('Column "ParentConfirmedAt" not found in sheet "students".');
+
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][0]).trim() !== id) continue;
+      if (values[i][col]) return { id: id, alreadyConfirmed: true, ParentConfirmedAt: values[i][col] };
+      var now = new Date();
+      sheet.getRange(i + 1, col + 1).setValue(now);
+      return { id: id, alreadyConfirmed: false, ParentConfirmedAt: now };
+    }
+    throw new Error('Student not found.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /**
  * Update an entire row by matching the first column (ID column).
  */
@@ -784,6 +852,7 @@ function submitApplication(data) {
       'Arrangements':   data.arrangements  || '',
       'ParentName':     data.parentname    || '',
       'ParentEmail':    data.parentemail   || '',
+      'StudentEmail':   data.studentemail  || '',
       'ParentMobile':   data.phone         || '',
       'PreferredGate':  data.preferredgate || '',
       'VehicleDetails': '',
