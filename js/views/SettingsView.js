@@ -10,7 +10,7 @@ export default class SettingsView {
     }
     return `
       <div class="tbl-wrap">
-        <table>
+        <table class="tbl-stack">
           <thead>
             <tr>
               <th>Gate Name</th>
@@ -24,13 +24,13 @@ export default class SettingsView {
               const guard = guards.find(u => u.username === g.assignedGuard);
               const guardName = guard ? escapeHTML(guard.name || guard.username) : (g.assignedGuard ? escapeHTML(g.assignedGuard) : '<span style="color:var(--text3);">Unassigned</span>');
               const statusBadge = g.status === 'active'
-                ? `<span class="badge badge-green">Active</span>`
-                : `<span class="badge badge-gray">Inactive</span>`;
+                ? `<span class="badge b-active">Active</span>`
+                : `<span class="badge b-neutral">Inactive</span>`;
               return `
                 <tr>
                   <td style="font-weight:600;">${escapeHTML(g.name)}</td>
-                  <td>${guardName}</td>
-                  <td>${statusBadge}</td>
+                  <td data-label="Guard">${guardName}</td>
+                  <td data-label="Status">${statusBadge}</td>
                   <td style="text-align:right;">
                     <button class="btn btn-ghost btn-sm btn-edit-gate" data-id="${escapeHTML(g.id)}">${Icons['edit'](14)} Edit</button>
                   </td>
@@ -49,7 +49,7 @@ export default class SettingsView {
         <div class="modal" style="max-width:420px;">
           <div class="modal-head">
             <div class="modal-title">${isEdit ? 'Edit Gate' : 'Add New Gate'}</div>
-            <button class="close-btn" id="btn-close-gate-modal">${Icons['x-close'](14)}</button>
+            <button class="close-btn" aria-label="Close" id="btn-close-gate-modal">${Icons['x-close'](14)}</button>
           </div>
           <div class="modal-body">
             <form id="form-gate">
@@ -97,9 +97,9 @@ export default class SettingsView {
           </div>
           <div class="card-body">
             <div class="form-group mb-12">
-              <label>Theme Preference</label>
+              <label for="settings-theme">Theme Preference</label>
               <select id="settings-theme" class="form-input">
-                <option value="auto" ${currentTheme === 'auto' ? 'selected' : ''}>Default (Light Mode)</option>
+                <option value="auto" hidden ${currentTheme === 'auto' ? 'selected' : ''}>Default (Light Mode)</option>
                 <option value="light" ${currentTheme === 'light' ? 'selected' : ''}>Light Mode</option>
                 <option value="dark" ${currentTheme === 'dark' ? 'selected' : ''}>Dark Mode</option>
               </select>
@@ -112,7 +112,7 @@ export default class SettingsView {
           <div class="card-head">
             <div>
               <div class="card-title">Data Management</div>
-              <div class="card-sub">Export or clear your system data</div>
+              <div class="card-sub">Export, import or clear the data on this device</div>
             </div>
           </div>
           <div class="card-body">
@@ -129,10 +129,10 @@ export default class SettingsView {
               <div style="border-top: 1px solid var(--border); margin: 8px 0;"></div>
               
               <button class="btn btn-danger" id="settings-clear-db" style="justify-content: center;">
-                ${Icons['trash'](16)} Erase Database...
+                ${Icons['trash'](16)} Clear Data on This Device...
               </button>
               <div style="font-size: 11px; color: var(--text3); text-align: center;">
-                This will permanently delete all students and logs.
+                Clears this browser's copy only. Google Sheets is not changed.
               </div>
             </div>
           </div>
@@ -210,7 +210,7 @@ export default class SettingsView {
                 The <strong>e-gatepass system</strong> is a secure, automated verification platform designed for student safety. It ensures that students are authorized to leave the campus by instantly retrieving their gate pass arrangements and guardian details, while simultaneously logging the exit and sending real-time email notifications to parents.
               </div>
 
-              <div style="font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 16px; background: var(--bg-body); padding: 12px; border-radius: 8px; border: 1px solid var(--border);">
+              <div style="font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 16px; background: var(--bg); padding: 12px; border-radius: 8px; border: 1px solid var(--border);">
                 <div style="font-weight: 600; color: var(--text); margin-bottom: 6px;">How It Works:</div>
                 <ul style="margin: 0; padding-left: 20px;">
                   <li><strong>1. Scan/Search:</strong> Security scans the student's ID or searches their name manually.</li>

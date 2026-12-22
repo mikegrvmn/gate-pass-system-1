@@ -32,10 +32,10 @@ export default class StudentsView {
           <div class="kpi-icon">${Icons['alert-triangle'](20)}</div>
           <div class="kpi-info"><div class="kpi-val">${withoutPGPCount}</div><div class="kpi-lbl">Without PGP</div></div>
         </div>
-        <div class="kpi-card kpi-purple" style="cursor:pointer;" id="kpi-for-approval">
+        <button type="button" class="kpi-card kpi-purple kpi-card-link" id="kpi-for-approval" title="Review pending applications">
           <div class="kpi-icon">${Icons['file-text'](20)}</div>
           <div class="kpi-info"><div class="kpi-val">${forApprovalCount}</div><div class="kpi-lbl">For Approval</div></div>
-        </div>
+        </button>
       </div>
 
       <div class="card">
@@ -46,16 +46,16 @@ export default class StudentsView {
           </div>
           ${model.currentUser && model.currentUser.role !== 'guard' ? `
           <div class="students-header-actions">
-            <button class="btn btn-ghost btn-sm" id="btn-export-ids">
+            <button class="btn btn-ghost btn-sm" id="btn-export-ids" title="Export All IDs" aria-label="Export All IDs">
               ${Icons['download'](14)} <span class="btn-text">Export All IDs</span>
             </button>
-            <button class="btn btn-ghost btn-sm" id="btn-import-csv">
+            <button class="btn btn-ghost btn-sm" id="btn-import-csv" title="Import CSV" aria-label="Import CSV">
               ${Icons['file-text'](14)} <span class="btn-text">Import CSV</span>
             </button>
-            <button class="btn btn-ghost btn-sm" id="btn-bulk-photos">
+            <button class="btn btn-ghost btn-sm" id="btn-bulk-photos" title="Bulk Photos" aria-label="Bulk Photos">
               ${Icons['camera'](14)} <span class="btn-text">Bulk Photos</span>
             </button>
-            <button class="btn btn-primary btn-sm" id="btn-add-student">
+            <button class="btn btn-primary btn-sm" id="btn-add-student" title="Enroll Student" aria-label="Enroll Student">
               ${Icons['plus'](14)} <span class="btn-text">Enroll Student</span>
             </button>
           </div>
@@ -63,33 +63,32 @@ export default class StudentsView {
         </div>
         
         <!-- Status Tabs -->
-        <div style="display: flex; border-bottom: 1px solid var(--border); padding: 0 16px; gap: 4px; flex-wrap: wrap;">
-          <button class="pill student-status-tab active" data-status="active" style="border-radius: 8px 8px 0 0; padding: 8px 16px; font-weight: 600; font-size: 12px; border: 1px solid var(--border); border-bottom: none; background: var(--bg-card); color: var(--primary);">Active</button>
-          <button class="pill student-status-tab" data-status="inactive" style="border-radius: 8px 8px 0 0; padding: 8px 16px; font-weight: 500; font-size: 12px; border: 1px solid transparent; color: var(--text3); background: transparent;">
-            Inactive${inactiveCount > 0 ? ` <span style="background:var(--text3);color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:700;margin-left:4px;">${inactiveCount}</span>` : ''}
-          </button>
-          <button class="pill student-status-tab" data-status="suspended" style="border-radius: 8px 8px 0 0; padding: 8px 16px; font-weight: 500; font-size: 12px; border: 1px solid transparent; color: var(--text3); background: transparent;">
-            Suspended${suspendedCount > 0 ? ` <span style="background:#f59e0b;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:700;margin-left:4px;">${suspendedCount}</span>` : ''}
-          </button>
-          <button class="pill student-status-tab" data-status="for approval" style="border-radius: 8px 8px 0 0; padding: 8px 16px; font-weight: 500; font-size: 12px; border: 1px solid transparent; color: var(--text3); background: transparent; display: flex; align-items: center; gap: 6px;">
-            For Approval${forApprovalCount > 0 ? ` <span style="background:var(--red,#ef4444);color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;">${forApprovalCount}</span>` : ''}
-          </button>
-          <button class="pill student-status-tab" data-status="archived" style="border-radius: 8px 8px 0 0; padding: 8px 16px; font-weight: 500; font-size: 12px; border: 1px solid transparent; color: var(--text3); background: transparent;">Archived</button>
+        <div class="status-tabs">
+          ${[
+            { status: 'active', label: 'Active', count: 0 },
+            { status: 'inactive', label: 'Inactive', count: inactiveCount },
+            { status: 'suspended', label: 'Suspended', count: suspendedCount },
+            { status: 'for approval', label: 'For Approval', count: forApprovalCount },
+            { status: 'archived', label: 'Archived', count: 0 }
+          ].map(tab => `
+          <button class="student-status-tab ${tab.status === 'active' ? 'active' : ''}" data-status="${tab.status}">
+            ${tab.label}${tab.count > 0 ? ` <span class="tab-count ${tab.status === 'for approval' ? 'tab-count-alert' : ''}">${tab.count}</span>` : ''}
+          </button>`).join('')}
         </div>
 
         <!-- Filter Bar: Search + Grade Pills -->
-        <div id="students-filter-bar" style="padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg-elevated); display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
-          <div class="form-group" style="max-width: 240px; margin: 0; flex-shrink: 0;">
-            <input type="text" id="students-search" class="form-input" placeholder="Search by name or ID...">
+        <div id="students-filter-bar" class="students-filter-bar">
+          <div class="form-group students-search-group">
+            <input type="text" id="students-search" class="form-input" aria-label="Search students" placeholder="Search by name or ID...">
           </div>
           <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="grade-filters">
             ${grades.map((g, i) => `
-              <button class="pill grade-pill ${i === 0 ? 'active' : ''}" data-grade="${g}" style="padding: 4px 12px; font-size: 11px; font-weight: ${i === 0 ? '700' : '500'}; border: 1px solid ${i === 0 ? 'var(--primary)' : 'var(--border)'}; background: ${i === 0 ? 'var(--primary-soft)' : 'var(--bg-card)'}; color: ${i === 0 ? 'var(--primary)' : 'var(--text2)'}; border-radius: 20px; cursor: pointer;">
+              <button class="pill grade-pill ${i === 0 ? 'on' : ''}" data-grade="${g}">
                 ${g === 'All' ? 'All Grades' : g}
               </button>
             `).join('')}
           </div>
-          <select class="grade-select-mobile form-input" id="grade-select-mobile">
+          <select aria-label="Filter by grade" class="grade-select-mobile form-input" id="grade-select-mobile">
             <option value="All">All Grades</option>
             <option value="Grade 7">Grade 7</option>
             <option value="Grade 8">Grade 8</option>
@@ -100,11 +99,11 @@ export default class StudentsView {
             <option value="IB1">IB1</option>
             <option value="IB2">IB2</option>
           </select>
-          <div style="margin-left: auto; display: flex; gap: 4px; background: var(--bg-card); padding: 2px; border-radius: 6px; border: 1px solid var(--border);">
-            <button id="view-toggle-table" class="view-toggle active" style="padding: 6px; border-radius: 4px; border: none; background: var(--primary-soft); color: var(--primary); cursor: pointer;" title="Table View">
+          <div class="view-toggle-group">
+            <button id="view-toggle-table" class="view-toggle active" title="Table View" aria-label="Table View">
               ${Icons['list'](16)}
             </button>
-            <button id="view-toggle-card" class="view-toggle" style="padding: 6px; border-radius: 4px; border: none; background: transparent; color: var(--text3); cursor: pointer;" title="Card View">
+            <button id="view-toggle-card" class="view-toggle" title="Card View" aria-label="Card View">
               ${Icons['layout-grid'](16)}
             </button>
           </div>
@@ -114,7 +113,7 @@ export default class StudentsView {
         <div id="for-approval-panel" style="display:none; padding:16px;">
           <div style="display:flex; gap:16px; min-height:420px; flex-wrap:wrap;">
             <!-- Left: Applicant list -->
-            <div style="width:260px; flex-shrink:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--bg-card);">
+            <div class="approval-list-pane" style="border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--bg-card);">
               <div style="padding:12px 14px; border-bottom:1px solid var(--border); font-size:12px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px;">Pending Review</div>
               <div id="approval-list" style="overflow-y:auto; max-height:560px;">
                 <div style="padding:24px 16px; text-align:center; color:var(--text3); font-size:13px;">${Icons['users'](24)}<br>No pending applications</div>
@@ -157,11 +156,11 @@ export default class StudentsView {
       </div>
 
       <!-- Add Student Wizard Modal -->
-      <div id="modal-wizard" class="overlay" style="display: none;">
+      <div id="modal-wizard" class="overlay" data-dismiss="button" style="display: none;">
         <div class="modal modal-lg">
           <div class="modal-head">
             <div class="modal-title">Enroll New Student</div>
-            <button class="close-btn" id="btn-close-wizard">${Icons['x-close'](14)}</button>
+            <button class="close-btn" aria-label="Close" id="btn-close-wizard">${Icons['x-close'](14)}</button>
           </div>
           <div class="modal-body" style="padding: 0;">
             <!-- Wizard Progress Header -->
@@ -173,7 +172,7 @@ export default class StudentsView {
                 { num: 4, label: 'Review' }
               ].map((step, idx) => `
                 <div class="wizard-step" id="step-ind-${step.num}" style="flex: 1; text-align: center; color: ${idx === 0 ? 'var(--primary)' : 'var(--text3)'}; font-weight: ${idx === 0 ? '700' : '500'};">
-                  <div style="width: 24px; height: 24px; border-radius: 50%; background: ${idx === 0 ? 'var(--primary)' : 'var(--bg-card)'}; color: ${idx === 0 ? '#fff' : 'inherit'}; border: 1px solid ${idx === 0 ? 'var(--primary)' : 'var(--border2)'}; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; font-size: 11px;">
+                  <div style="width: 24px; height: 24px; border-radius: 50%; background: ${idx === 0 ? 'var(--primary-fill)' : 'var(--bg-card)'}; color: ${idx === 0 ? '#fff' : 'inherit'}; border: 1px solid ${idx === 0 ? 'var(--primary)' : 'var(--border2)'}; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; font-size: 11px;">
                     ${step.num}
                   </div>
                   <div style="font-size: 11px;">${step.label}</div>
@@ -199,7 +198,7 @@ export default class StudentsView {
                   </div>
                 </div>
                 <div class="form-group">
-                  <label>Photo (Upload or Camera)</label>
+                  <label for="w-photo-file">Photo (Upload or Camera)</label>
                   <div style="display: flex; gap: 10px; align-items: flex-end;">
                     <div id="w-photo-preview" style="width: 80px; height: 80px; border-radius: 8px; background: var(--bg-elevated); border: 1px dashed var(--border2); display: flex; align-items: center; justify-content: center; overflow: hidden;">
                       ${Icons['camera'](24)}
@@ -277,7 +276,7 @@ export default class StudentsView {
                   </div>
                 </div>
                 <div class="form-group">
-                  <label>Vehicle Details (Make, Model, Color, Plate)</label>
+                  <label for="w-vehicle">Vehicle Details (Make, Model, Color, Plate)</label>
                   <input type="text" id="w-vehicle" class="form-input" placeholder="e.g. Red Toyota Vios ABC-123">
                 </div>
               </div>
@@ -319,7 +318,7 @@ export default class StudentsView {
                   </div>
                 </div>
                 <div class="alert alert-success" style="margin-top: 16px; background: var(--green-s); color: var(--green); padding: 12px; border-radius: var(--radius-sm); font-size: 12px;">
-                  All details look correct. Click <strong>Generate Pass</strong> to enroll student and create their PGP.
+                  Check the details above, then click <strong>Generate Pass</strong> to enroll the student and create their PGP.
                 </div>
               </div>
 
@@ -338,7 +337,7 @@ export default class StudentsView {
         <div class="modal modal-lg">
           <div class="modal-head">
             <div class="modal-title">Import Students from CSV</div>
-            <button class="close-btn" id="btn-close-csv">${Icons['x-close'](14)}</button>
+            <button class="close-btn" aria-label="Close" id="btn-close-csv">${Icons['x-close'](14)}</button>
           </div>
           <div class="modal-body">
             <div style="background: var(--blue-s); border-left: 3px solid var(--blue); padding: 12px 16px; border-radius: var(--radius-sm); display: flex; gap: 12px; margin-bottom: 20px;">
@@ -359,7 +358,7 @@ export default class StudentsView {
             </div>
 
             <div class="form-group" style="margin-bottom: 16px;">
-              <label>Upload CSV File</label>
+              <label for="csv-file-input">Upload CSV File</label>
               <input type="file" id="csv-file-input" accept=".csv" class="form-input">
             </div>
             
@@ -377,7 +376,7 @@ export default class StudentsView {
         <div class="modal" style="width: 360px;">
           <div class="modal-head">
             <div class="modal-title">Virtual ID Card</div>
-            <button class="close-btn" id="btn-close-idcard">${Icons['x-close'](14)}</button>
+            <button class="close-btn" aria-label="Close" id="btn-close-idcard">${Icons['x-close'](14)}</button>
           </div>
           <div class="modal-body" style="background: #f5f4f8;">
              <div id="idcard-render-target"></div>
@@ -395,7 +394,7 @@ export default class StudentsView {
         <div class="modal modal-lg">
           <div class="modal-head">
             <div class="modal-title">Bulk Photo Upload</div>
-            <button class="close-btn" id="btn-close-bulk-photos">${Icons['x-close'](14)}</button>
+            <button class="close-btn" aria-label="Close" id="btn-close-bulk-photos">${Icons['x-close'](14)}</button>
           </div>
           <div class="modal-body">
             <div style="background: var(--blue-s); border-left: 3px solid var(--blue); padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 16px;">
@@ -406,7 +405,7 @@ export default class StudentsView {
               </div>
             </div>
             <div class="form-group">
-              <label>Select Photos (You can select hundreds of images at once)</label>
+              <label for="bulk-photo-input">Select Photos (You can select hundreds of images at once)</label>
               <input type="file" id="bulk-photo-input" multiple accept="image/*" class="form-input">
             </div>
             <div id="bulk-photo-progress" style="display: none; margin-top: 16px;">
@@ -425,11 +424,11 @@ export default class StudentsView {
       </div>
 
       <!-- Edit Student Modal -->
-      <div id="modal-edit-student" class="overlay" style="display: none;">
+      <div id="modal-edit-student" class="overlay" data-dismiss="button" style="display: none;">
         <div class="modal modal-lg">
           <div class="modal-head">
             <div class="modal-title">${Icons['edit'](16)} Edit Student Details</div>
-            <button class="close-btn" id="btn-close-edit">${Icons['x-close'](14)}</button>
+            <button class="close-btn" aria-label="Close" id="btn-close-edit">${Icons['x-close'](14)}</button>
           </div>
           <div class="modal-body" style="padding: 24px;">
             <form id="form-edit-student">
@@ -465,7 +464,7 @@ export default class StudentsView {
                 </div>
               </div>
               <div class="form-group mb-12">
-                <label>Update Photo</label>
+                <label for="edit-photo-file">Update Photo</label>
                 <div style="display: flex; gap: 10px; align-items: center;">
                   <div id="edit-photo-preview" style="width: 50px; height: 50px; border-radius: 8px; background: var(--bg-elevated); border: 1px dashed var(--border2); display: flex; align-items: center; justify-content: center; overflow: hidden;">
                     ${Icons['camera'](20)}
@@ -550,7 +549,7 @@ export default class StudentsView {
               </div>
               <div class="form-grid mb-12">
                 <div class="form-group">
-                  <label>Vehicle Details</label>
+                  <label for="edit-vehicle">Vehicle Details</label>
                   <input type="text" id="edit-vehicle" class="form-input" placeholder="e.g. Red Toyota Vios ABC-123">
                 </div>
               </div>
@@ -639,25 +638,25 @@ export default class StudentsView {
           <td>
             <div class="flex gap-4">
               ${isForApproval && !isGuard ? `
-              <button class="btn btn-sm btn-approve-student" data-id="${s.id}" style="background:var(--green,#10b981);color:#fff;border:none;border-radius:var(--radius);padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
+              <button class="btn btn-sm btn-approve-student" data-id="${s.id}" style="background:#15803d;color:#fff;border:none;border-radius:var(--radius);padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
                 ${Icons['check-circle'](12)} Approve
               </button>
-              <button class="btn btn-ghost btn-sm btn-reject-student" data-id="${s.id}" style="color:var(--red,#ef4444);" data-tooltip="Reject Application">
+              <button class="btn btn-ghost btn-sm btn-reject-student" data-id="${s.id}" style="color:var(--red,#ef4444);" data-tooltip="Reject Application" aria-label="Reject Application">
                 ${Icons['x-close'](14)}
               </button>` : `
-              <button class="btn btn-ghost btn-sm btn-view-id" data-id="${s.id}" data-tooltip="View ID Card">
+              <button class="btn btn-ghost btn-sm btn-view-id" data-id="${s.id}" data-tooltip="View ID Card" aria-label="View ID Card">
                 ${Icons['eye'](14)}
               </button>
               ${!isGuard ? `
-              <button class="btn btn-ghost btn-sm btn-edit-student" data-id="${s.id}" data-tooltip="Edit Student" style="color: var(--primary);">
+              <button class="btn btn-ghost btn-sm btn-edit-student" data-id="${s.id}" data-tooltip="Edit Student" aria-label="Edit Student" style="color: var(--primary);">
                 ${Icons['edit'](14)}
               </button>
               ${isActive ? `
-              <button class="btn btn-ghost btn-sm btn-archive-student" data-id="${s.id}" data-tooltip="Archive Student" style="color: var(--orange);">
+              <button class="btn btn-ghost btn-sm btn-archive-student" data-id="${s.id}" data-tooltip="Archive Student" aria-label="Archive Student" style="color: var(--orange);">
                 ${Icons['archive'](14)}
               </button>` : ''}
               ${(isArchived || isSuspended || isInactive) ? `
-              <button class="btn btn-ghost btn-sm btn-restore-student" data-id="${s.id}" data-tooltip="Restore to Active" style="color: var(--green);">
+              <button class="btn btn-ghost btn-sm btn-restore-student" data-id="${s.id}" data-tooltip="Restore to Active" aria-label="Restore to Active" style="color: var(--green);">
                 ${Icons['check-circle'](14)}
               </button>` : ''}
               ` : ''}`}
@@ -779,8 +778,10 @@ export default class StudentsView {
     return students.map(s => {
       const isActive = s.status === 'active';
       const isArchived = s.status === 'archived';
-      const statusBadge = isActive ? 'b-active' : (isArchived ? 'b-pending' : 'b-denied');
-      const statusLabel = isActive ? 'Active PGP' : (isArchived ? 'Archived' : escapeHTML(s.status));
+      const isSuspended = s.status === 'suspended';
+      const isInactive = s.status === 'inactive';
+      const statusBadge = isActive ? 'b-active' : isSuspended ? 'b-denied' : 'b-pending';
+      const statusLabel = isActive ? 'Active PGP' : isArchived ? 'Archived' : isSuspended ? 'Suspended' : isInactive ? 'Inactive' : escapeHTML(s.status);
 
       return `
         <div class="student-card" data-grade="${escapeHTML(s.grade || '')}" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.02);">
@@ -790,14 +791,14 @@ export default class StudentsView {
               ${hasPhoto(s.photo) ? `<img src="${escapeHTML(resolvePhotoUrl(s.photo))}" loading="lazy" decoding="async" alt="" style="width:100%;height:100%;object-fit:cover;">` : escapeHTML(String(s.name || 'U').substring(0, 2).toUpperCase())}
             </div>
             <div style="flex: 1; min-width: 0;">
-              <div style="font-weight: 700; font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(s.name)}</div>
+              <div style="font-weight: 700; font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHTML(s.name)}">${escapeHTML(s.name)}</div>
               <div style="font-size: 12px; color: var(--text3); margin-top: 2px;">${escapeHTML(s.studid || s.id)}</div>
               <div style="margin-top: 6px;"><span class="badge ${statusBadge}">${statusLabel}</span></div>
             </div>
           </div>
           
           <!-- Details -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px; background: var(--bg-body); padding: 10px; border-radius: 8px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px; background: var(--bg-elevated); padding: 10px; border-radius: 8px;">
             <div>
               <div style="color: var(--text3); margin-bottom: 2px; font-weight: 500;">Grade Level</div>
               <div style="font-weight: 600; color: var(--text);">${escapeHTML(s.fullSection || s.grade || '—')}</div>
@@ -808,28 +809,28 @@ export default class StudentsView {
             </div>
             <div style="grid-column: 1 / -1;">
               <div style="color: var(--text3); margin-bottom: 2px; font-weight: 500;">Guardian</div>
-              <div style="font-weight: 600; color: var(--text); display: flex; justify-content: space-between;">
+              <div style="font-weight: 600; color: var(--text); display: flex; flex-direction: column;">
                 <span>${escapeHTML(s.parentName || '—')}</span>
-                <span style="color: var(--primary); font-weight: 500;">${escapeHTML(s.parentEmail || '')}</span>
+                <span class="card-email" title="${escapeHTML(s.parentEmail || '')}">${escapeHTML(s.parentEmail || '')}</span>
               </div>
             </div>
           </div>
           
           <!-- Actions -->
           <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: auto; border-top: 1px solid var(--border); padding-top: 12px;">
-            <button class="btn btn-ghost btn-sm btn-view-id" data-id="${s.id}" data-tooltip="View ID Card" style="flex: 1; justify-content: center; background: var(--bg-body);">
+            <button class="btn btn-ghost btn-sm btn-view-id" data-id="${s.id}" data-tooltip="View ID Card" aria-label="View ID Card" style="flex: 1; justify-content: center;">
               ${Icons['eye'](14)} View ID
             </button>
             ${!isGuard ? `
-            <button class="btn btn-ghost btn-sm btn-edit-student" data-id="${s.id}" data-tooltip="Edit Student" style="color: var(--primary); background: var(--primary-soft);">
+            <button class="btn btn-ghost btn-sm btn-edit-student" data-id="${s.id}" data-tooltip="Edit Student" aria-label="Edit Student" style="color: var(--primary); background: var(--primary-soft);">
               ${Icons['edit'](14)}
             </button>
             ${isActive ? `
-            <button class="btn btn-ghost btn-sm btn-archive-student" data-id="${s.id}" data-tooltip="Archive Student" style="color: var(--orange); background: rgba(245, 158, 11, 0.1);">
+            <button class="btn btn-ghost btn-sm btn-archive-student" data-id="${s.id}" data-tooltip="Archive Student" aria-label="Archive Student" style="color: var(--orange); background: rgba(245, 158, 11, 0.1);">
               ${Icons['archive'](14)}
             </button>` : ''}
-            ${isArchived ? `
-            <button class="btn btn-ghost btn-sm btn-restore-student" data-id="${s.id}" data-tooltip="Restore Student" style="color: var(--green); background: rgba(16, 185, 129, 0.1);">
+            ${(isArchived || isSuspended || isInactive) ? `
+            <button class="btn btn-ghost btn-sm btn-restore-student" data-id="${s.id}" data-tooltip="Restore to Active" aria-label="Restore to Active" style="color: var(--green); background: rgba(16, 185, 129, 0.1);">
               ${Icons['check-circle'](14)}
             </button>` : ''}
             ` : ''}

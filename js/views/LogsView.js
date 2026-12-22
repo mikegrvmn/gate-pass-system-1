@@ -24,7 +24,7 @@ export default class LogsView {
         </div>
         <div class="kpi-card kpi-green">
           <div class="kpi-icon">${Icons['door-open'](20)}</div>
-          <div class="kpi-info"><div class="kpi-val">${todayLogs.length}</div><div class="kpi-lbl">Today's Exits</div></div>
+          <div class="kpi-info"><div class="kpi-val">${todayLogs.filter(l => l.result !== 'denied').length}</div><div class="kpi-lbl">Today's Exits</div></div>
         </div>
         <div class="kpi-card kpi-blue">
           <div class="kpi-icon">${Icons['check-circle'](20)}</div>
@@ -40,24 +40,24 @@ export default class LogsView {
         <div class="card-head">
           <div>
             <div class="card-title">Exit Logs</div>
-            <div class="card-sub">Immutable record of all gate pass scans</div>
+            <div class="card-sub">Every gate pass scan, newest first</div>
           </div>
           <div class="flex gap-8 items-center">
             <button class="btn btn-ghost btn-sm" id="logs-btn-export">
               ${Icons['download'](14)} Export CSV
             </button>
             <button class="btn btn-danger btn-sm" id="logs-btn-clear">
-              ${Icons['trash'](14)} Clear All
+              ${Icons['trash'](14)} Clear on This Device
             </button>
           </div>
         </div>
         
         <div class="logs-filter-bar">
           <div class="form-group logs-search-group">
-            <input type="text" id="logs-search" class="form-input" placeholder="Search by student ID or name...">
+            <input type="text" id="logs-search" class="form-input" aria-label="Search logs" placeholder="Search by student ID or name...">
           </div>
           <div class="form-group logs-select-group">
-            <select id="logs-filter-grade" class="form-input">
+            <select id="logs-filter-grade" class="form-input" aria-label="Filter by grade">
               <option value="all">All Grades</option>
               <option value="Pre-school">Pre-school</option>
               <option value="Grade 1">Grade 1</option>
@@ -72,11 +72,13 @@ export default class LogsView {
               <option value="Grade 10">Grade 10</option>
               <option value="Grade 11">Grade 11</option>
               <option value="Grade 12">Grade 12</option>
+              <option value="IB1">IB1</option>
+              <option value="IB2">IB2</option>
               <option value="College">College</option>
             </select>
           </div>
           <div class="form-group logs-select-group">
-            <select id="logs-filter-gate" class="form-input">
+            <select id="logs-filter-gate" class="form-input" aria-label="Filter by gate">
               <option value="all">All Gates</option>
               ${(model.getActiveGates && model.getActiveGates().length > 0
                 ? model.getActiveGates()
@@ -86,14 +88,14 @@ export default class LogsView {
           </div>
           <div class="form-group logs-time-group">
             <span class="logs-time-label">Time:</span>
-            <input type="time" id="logs-filter-time-from" class="form-input logs-time-input">
+            <input type="time" id="logs-filter-time-from" aria-label="From time" class="form-input logs-time-input">
             <span class="logs-time-label">to</span>
-            <input type="time" id="logs-filter-time-to" class="form-input logs-time-input">
+            <input type="time" id="logs-filter-time-to" aria-label="To time" class="form-input logs-time-input">
           </div>
         </div>
 
         <div class="tbl-wrap">
-          <table id="logs-table">
+          <table id="logs-table" class="tbl-stack">
             <thead>
               <tr>
                 <th>Date & Time</th>
@@ -150,12 +152,12 @@ export default class LogsView {
             <div style="font-weight: 600;">${sName}</div>
             <div style="font-size: 11px; color: var(--text3);">${sId}</div>
           </td>
-          <td>${log.gate || 'Gate 1'}</td>
-          <td>
+          <td data-label="Gate">${rowGate}</td>
+          <td data-label="Result">
             <span class="badge ${isDenied ? 'b-denied' : 'b-active'}">${isDenied ? 'Denied' : 'Granted'}</span>
           </td>
-          <td>
-            <span class="badge b-info">${log.passType || 'PGP'}</span>
+          <td data-label="Pass type">
+            <span class="badge b-info">${escapeHTML(log.passType || 'PGP')}</span>
           </td>
         </tr>
       `;

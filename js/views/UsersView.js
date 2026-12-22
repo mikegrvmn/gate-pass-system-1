@@ -33,15 +33,12 @@ export default class UsersView {
         <div class="card-head">
           <div>
             <div class="card-title">User Management</div>
-            <div class="card-sub">Manage system access and roles (Synced from Google Sheets)</div>
+            <div class="card-sub">To add or change a user, edit the "users" tab in the Google Sheet. Changes show here after the next sync.</div>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="alert('Please add or edit users directly in the Google Sheet \\'users\\' tab.')">
-            ${Icons['plus'](14)} Manage in Sheets
-          </button>
         </div>
 
         <div class="tbl-wrap">
-          <table id="users-table">
+          <table id="users-table" class="tbl-stack">
             <thead>
               <tr>
                 <th>Name</th>
@@ -63,12 +60,12 @@ export default class UsersView {
                       <div style="font-weight: 600;">${escapeHTML(u.name || 'Unknown')}</div>
                     </div>
                   </td>
-                  <td>${escapeHTML(u.username)}</td>
-                  <td>
-                    <span class="badge ${u.role === 'admin' ? 'b-info' : (u.role === 'guard' ? 'b-active' : 'b-pending')}">${String(u.role || '').toUpperCase()}</span>
+                  <td data-label="Username">${escapeHTML(u.username)}</td>
+                  <td data-label="Role">
+                    <span class="badge ${u.role === 'admin' ? 'b-info' : (u.role === 'guard' ? 'b-active' : 'b-pending')}">${escapeHTML(String(u.role || '').toUpperCase())}</span>
                   </td>
-                  <td>${escapeHTML(u.gate || 'Main Office')}</td>
-                  <td>
+                  <td data-label="Gate">${escapeHTML(u.gate || 'Main Office')}</td>
+                  <td data-label="Status">
                     ${(() => {
                       const status = (u.status || 'active').toLowerCase();
                       if (status === 'archived') return '<span class="badge b-denied" style="font-size:11px;">Archived</span>';

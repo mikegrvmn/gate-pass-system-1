@@ -861,6 +861,8 @@ export function generatePaginationHTML(pagination, totalItems) {
   const pageSize = Number.isFinite(safePagination.limit) && safePagination.limit > 0 ? safePagination.limit : 10;
   const currentPage = Number.isFinite(safePagination.page) && safePagination.page > 0 ? safePagination.page : 1;
   const maxPage = Math.max(1, Math.ceil(totalItems / pageSize));
+  // bindPaginationEvents reads this to know whether a next page exists.
+  safePagination.totalItems = totalItems;
   const safePage = Math.min(currentPage, maxPage);
   const start = (safePage - 1) * pageSize;
   const end = Math.min(start + pageSize, totalItems);
@@ -880,7 +882,7 @@ export function generatePaginationHTML(pagination, totalItems) {
   }
 
   for (let i = startPage; i <= endPage; i++) {
-    pageButtons += `<button class="page-num ${i === safePage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+    pageButtons += `<button class="page-num ${i === safePage ? 'active' : ''}" ${i === safePage ? 'aria-current="page"' : ''} aria-label="Page ${i}" data-page="${i}">${i}</button>`;
   }
 
   if (endPage < maxPage) {

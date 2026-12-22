@@ -338,7 +338,7 @@ export default class AppController {
         if (!hasOpenModal && !isInputFocused && !isCameraActive) {
           // Re-render current page to show new data
           this.view.showPage(this.view.currentPage, this.model);
-          this.bindPageEvents(this.view.currentPage);
+          this.bindPageEvents(this.view.currentPage, true);
         }
       }
 
@@ -383,6 +383,9 @@ export default class AppController {
       }
     }
 
+    // Re-rendering the page already on screen keeps its filters and position.
+    const isSamePage = this.view.currentPage === pageId;
+
     // Stop page-scoped timers before replacing the current page.
     if (this.view.currentPage === 'dashboard' && pageId !== 'dashboard') {
       DashboardController.cleanup(this);
@@ -399,7 +402,7 @@ export default class AppController {
     this.view.closeMobileSidebar();
 
     // Bind events for the newly rendered page
-    this.bindPageEvents(pageId);
+    this.bindPageEvents(pageId, isSamePage);
 
     // Auto-start camera if navigating to scanner and camera is default
     if (pageId === 'scanner') {
@@ -463,7 +466,8 @@ export default class AppController {
     // Navigation Delegation (Sidebar & Bottom Nav)
     document.addEventListener('click', (e) => {
       // Close Modals when clicking on the overlay background
-      if (e.target.classList.contains('overlay')) {
+      // (forms and running jobs opt out: a stray click must not lose them)
+      if (e.target.classList.contains('overlay') && e.target.dataset.dismiss !== 'button') {
         e.target.style.display = 'none';
       }
 
@@ -519,7 +523,11 @@ export default class AppController {
       if (!this.model.currentUser) {
         // Session gone (logged out in another tab, expired): leave the app shell
         this.redirectToLogin('Your session has ended. Please sign in again.');
+        return;
       }
+      // Browser Back / Forward: follow the address instead of only changing it.
+      const page = window.location.hash.replace('#', '');
+      if (page && page !== this.view.currentPage) this.navigateToPage(page);
     });
 
     // ── Global Escape Key — Close topmost modal ──────────
@@ -527,11 +535,23 @@ export default class AppController {
       if (e.key !== 'Escape') return;
       // Don't interfere with Dialog.js dialogs (they handle their own Escape)
       if (document.querySelector('.dialog-overlay')) return;
+      const scanResult = document.getElementById('scan-result-overlay');
+      if (scanResult && scanResult.style.display === 'flex') {
+        this.closeScanModal();
+        return;
+      }
       // Find the topmost visible overlay modal and close it
       const overlays = Array.from(document.querySelectorAll('.overlay'));
       for (let i = overlays.length - 1; i >= 0; i--) {
         if (overlays[i].style.display !== 'none' && overlays[i].style.display !== '') {
-          overlays[i].style.display = 'none';
+          if (overlays[i].dataset.dismiss === 'button') {
+            // Goes through the modal's own Close button, which asks before
+            // discarding input and stays hidden while emails are sending.
+            const closeBtn = overlays[i].querySelector('.close-btn, #btn-close-bulk-email');
+            if (closeBtn && closeBtn.style.display !== 'none') closeBtn.click();
+          } else {
+            overlays[i].style.display = 'none';
+          }
           break;
         }
       }
@@ -569,7 +589,10 @@ export default class AppController {
   }
 
   // ── Page-Specific Event Binding (delegates to controllers) ──
-  bindPageEvents(pageId) {
+  // keepListState: true when the same page is re-rendered in place, so list
+  // pages restore their filters instead of jumping back to the defaults.
+  bindPageEvents(pageId, keepListState = false) {
+    this.keepListState = keepListState;
     if (pageId === 'dashboard') DashboardController.bind(this);
     if (pageId === 'students') StudentsController.bind(this);
     if (pageId === 'scanner') ScannerController.bind(this);
@@ -595,7 +618,7 @@ export default class AppController {
       el.style.color = (isCurrent || isPast) ? 'var(--primary)' : 'var(--text3)';
       el.style.fontWeight = isCurrent ? '700' : '500';
       const circle = el.firstElementChild;
-      circle.style.background = isCurrent ? 'var(--primary)' : 'var(--bg-card)';
+      circle.style.background = isCurrent ? 'var(--primary-fill)' : 'var(--bg-card)';
       circle.style.color = isCurrent ? '#fff' : 'inherit';
       circle.style.borderColor = (isCurrent || isPast) ? 'var(--primary)' : 'var(--border2)';
       if (isPast) {

@@ -9,17 +9,9 @@ export default class ScannerController {
     
     tabs.forEach(tab => {
       tab.addEventListener('click', (e) => {
-        tabs.forEach(t => {
-          t.classList.remove('active');
-          t.style.fontWeight = '500';
-          t.style.color = 'var(--text2)';
-          t.style.borderBottomColor = 'transparent';
-        });
+        tabs.forEach(t => t.classList.remove('active'));
         const curr = e.currentTarget;
         curr.classList.add('active');
-        curr.style.fontWeight = '600';
-        curr.style.color = 'var(--primary)';
-        curr.style.borderBottomColor = 'var(--primary)';
 
         const target = curr.dataset.target;
         panels.forEach(p => p.style.display = 'none');
@@ -41,6 +33,8 @@ export default class ScannerController {
         } else {
           controller.stopCamera();
           controller.stopFaceCamera();
+          const manual = document.getElementById('scan-manual-input');
+          if (manual) manual.focus();
         }
       });
     });

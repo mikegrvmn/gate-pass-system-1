@@ -26,7 +26,10 @@ export default class StudentsController {
   static bind(controller) {
     controller.currentWizardStep = 1;
     controller.viewMode = controller.viewMode || 'card';
-    controller.pagination = { page: 1, limit: 25, query: '', grade: 'All', status: 'active' };
+    // After an edit, approval or background sync the page is re-rendered in
+    // place: keep the tab, search, grade and page the user was on.
+    const kept = controller.keepListState ? controller.pagination : null;
+    controller.pagination = kept || { page: 1, limit: 25, query: '', grade: 'All', status: 'active' };
     const btnAdd = document.getElementById('btn-add-student');
     const wizardModal = document.getElementById('modal-wizard');
     if (btnAdd && wizardModal) {
@@ -40,17 +43,16 @@ export default class StudentsController {
     }
     const btnClose = document.getElementById('btn-close-wizard');
     if (btnClose && wizardModal) {
-      btnClose.addEventListener('click', () => { wizardModal.style.display = 'none'; });
-    }
-
-    // Close any modal when clicking outside of it (on the overlay)
-    document.querySelectorAll('.overlay').forEach(overlay => {
-      overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) {
-          overlay.style.display = 'none';
+      btnClose.addEventListener('click', async () => {
+        // Closing by accident used to throw away everything typed so far.
+        const hasInput = Array.from(document.querySelectorAll('#form-enroll input, #form-enroll select')).some(el => el.value);
+        if (hasInput) {
+          const discard = await Dialog.confirm('Discard Enrollment?', 'The details you entered will be lost.', { type: 'warning', confirmText: 'Discard', cancelText: 'Keep Editing' });
+          if (!discard) return;
         }
+        wizardModal.style.display = 'none';
       });
-    });
+    }
 
     const btnNext = document.getElementById('btn-wizard-next');
     const btnPrev = document.getElementById('btn-wizard-prev');
@@ -138,7 +140,18 @@ export default class StudentsController {
       });
     }
     if (btnSubmit) {
-      btnSubmit.addEventListener('click', async () => { await controller.handleEnrollment(); });
+      btnSubmit.addEventListener('click', async () => {
+        // Disabled while saving, so a second tap cannot enroll the student twice.
+        setButtonLoading(btnSubmit, true);
+        try {
+          await controller.handleEnrollment();
+        } catch (err) {
+          console.error('Enrollment failed:', err);
+          controller.view.showToast(`Could not enroll the student: ${err && err.message ? err.message : 'unknown error'}`, 'error');
+        } finally {
+          setButtonLoading(btnSubmit, false);
+        }
+      });
     }
     const photoInput = document.getElementById('w-photo-file');
     if (photoInput) {
@@ -350,17 +363,9 @@ export default class StudentsController {
     document.querySelectorAll('.grade-pill').forEach(pill => {
       pill.addEventListener('click', () => {
         document.querySelectorAll('.grade-pill').forEach(p => {
-          p.classList.remove('active');
-          p.style.fontWeight = '500';
-          p.style.border = '1px solid var(--border)';
-          p.style.background = 'var(--bg-card)';
-          p.style.color = 'var(--text2)';
+          p.classList.remove('on');
         });
-        pill.classList.add('active');
-        pill.style.fontWeight = '700';
-        pill.style.border = '1px solid var(--primary)';
-        pill.style.background = 'var(--primary-soft)';
-        pill.style.color = 'var(--primary)';
+        pill.classList.add('on');
 
         controller.pagination.grade = pill.dataset.grade;
         controller.pagination.page = 1; // Reset to page 1 on filter
@@ -381,17 +386,8 @@ export default class StudentsController {
       tab.addEventListener('click', () => {
         document.querySelectorAll('.student-status-tab').forEach(t => {
           t.classList.remove('active');
-          t.style.background = 'transparent';
-          t.style.color = 'var(--text3)';
-          t.style.border = '1px solid transparent';
-          t.style.fontWeight = '500';
         });
         tab.classList.add('active');
-        tab.style.background = 'var(--bg-card)';
-        tab.style.color = 'var(--primary)';
-        tab.style.border = '1px solid var(--border)';
-        tab.style.borderBottom = 'none';
-        tab.style.fontWeight = '600';
 
         controller.pagination.status = tab.dataset.status;
         controller.pagination.page = 1; // Reset to page 1 on filter
@@ -421,6 +417,13 @@ export default class StudentsController {
       const tab = document.querySelector('.student-status-tab[data-status="for approval"]');
       if (tab) tab.click();
     });
+
+    // Show the current filters in the freshly rendered controls
+    const current = controller.pagination;
+    if (searchIn) searchIn.value = current.query;
+    if (gradeSelectMobile) gradeSelectMobile.value = current.grade;
+    document.querySelectorAll('.grade-pill').forEach(p => p.classList.toggle('on', p.dataset.grade === current.grade));
+    document.querySelectorAll('.student-status-tab').forEach(t => t.classList.toggle('active', t.dataset.status === current.status));
 
     // Initial Render
     StudentsController.updatePagination(controller);
@@ -550,26 +553,18 @@ export default class StudentsController {
       if (controller.viewMode === 'table') {
         if (btnTable) {
           btnTable.classList.add('active');
-          btnTable.style.background = 'var(--primary-soft)';
-          btnTable.style.color = 'var(--primary)';
         }
         if (btnCard) {
           btnCard.classList.remove('active');
-          btnCard.style.background = 'transparent';
-          btnCard.style.color = 'var(--text3)';
         }
         if (tableContainer) tableContainer.style.display = '';
         if (gridContainer) gridContainer.style.display = 'none';
       } else {
         if (btnCard) {
           btnCard.classList.add('active');
-          btnCard.style.background = 'var(--primary-soft)';
-          btnCard.style.color = 'var(--primary)';
         }
         if (btnTable) {
           btnTable.classList.remove('active');
-          btnTable.style.background = 'transparent';
-          btnTable.style.color = 'var(--text3)';
         }
         if (tableContainer) tableContainer.style.display = 'none';
         if (gridContainer) gridContainer.style.display = 'block';
