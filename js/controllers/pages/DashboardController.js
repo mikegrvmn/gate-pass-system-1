@@ -23,13 +23,11 @@ export default class DashboardController {
     const btnQuickLogs = document.getElementById('dash-btn-quick-logs');
     const btnViewAll = document.getElementById('dash-btn-logs');
     const btnReports = document.getElementById('dash-btn-reports');
-    const btnSettings = document.getElementById('dash-btn-settings');
 
     if (btnScan) btnScan.addEventListener('click', () => controller.navigateToPage('scanner'));
     if (btnQuickLogs) btnQuickLogs.addEventListener('click', () => controller.navigateToPage('logs'));
     if (btnViewAll) btnViewAll.addEventListener('click', () => controller.navigateToPage('logs'));
     if (btnReports) btnReports.addEventListener('click', () => controller.navigateToPage('reports'));
-    if (btnSettings) btnSettings.addEventListener('click', () => controller.navigateToPage('settings'));
     if (btnEnroll) btnEnroll.addEventListener('click', () => {
       controller.navigateToPage('students');
       setTimeout(() => {
@@ -40,7 +38,8 @@ export default class DashboardController {
 
     // ── Clickable Stat Cards → Navigate ─────────────────────
     document.querySelectorAll('.dash-stat-link[data-nav]').forEach(card => {
-      card.addEventListener('click', () => {
+      card.addEventListener('click', (e) => {
+        e.preventDefault();
         const target = card.dataset.nav;
         if (target) controller.navigateToPage(target);
       });

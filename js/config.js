@@ -44,6 +44,14 @@ export const STORAGE_KEYS = {
   gates: 'pgp_gates'
 };
 
+// Pages each role may open. Used by the navigation, the route guard and the
+// dashboard, so a shortcut is never offered to a role that cannot follow it.
+export const ROLE_PERMISSIONS = {
+  admin: ['dashboard', 'students', 'scanner', 'logs', 'pgp', 'reports', 'users', 'settings'],
+  secretary: ['dashboard', 'students', 'logs'],
+  guard: ['dashboard', 'scanner', 'logs']
+};
+
 // Inactivity before the session is dropped (ms).
 export const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 

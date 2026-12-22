@@ -187,7 +187,7 @@ export default class ReportsView {
                 </div>
                 <div style="color: var(--primary);">${Icons['door-open'](20)}</div>
               </div>
-              <div class="card-body" style="padding-top: 0;">
+              <div class="card-body">
                 ${sortedGates.length === 0 ? '<div style="font-size: 12px; color: var(--text3); text-align: center; padding: 10px;">No gate data yet</div>' : gateBarsHtml}
               </div>
             </div>
@@ -203,7 +203,7 @@ export default class ReportsView {
             </div>
             <div style="color: var(--primary);">${Icons['users'](20)}</div>
           </div>
-          <div class="table-container">
+          <div class="tbl-wrap">
             <table class="data-table">
               <thead>
                 <tr>

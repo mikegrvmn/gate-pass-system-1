@@ -53,8 +53,8 @@ export default class ScannerView {
               ${Icons['door-open'](32)}
               <span id="gate-banner-text">${escapeHTML(userGate.toUpperCase())}</span>
             </div>
-            <div class="form-group" style="width: 180px; margin: 0;">
-              <select id="scan-gate" class="form-input" style="background: rgba(255,255,255,0.9); border: none; font-weight: 600;" ${model.currentUser?.role === 'guard' ? 'disabled' : ''}>
+            <div class="form-group gate-banner-select">
+              <select id="scan-gate" class="form-input" aria-label="Gate" style="border: none; font-weight: 600;" ${model.currentUser?.role === 'guard' ? 'disabled' : ''}>
                 ${(model.getActiveGates && model.getActiveGates().length > 0
                   ? model.getActiveGates()
                   : [{ name: 'Tropical Gate' }, { name: 'Gate 1' }, { name: 'Gate 2' }, { name: 'College Gate' }, { name: 'Monarchs Gym' }]
@@ -65,22 +65,22 @@ export default class ScannerView {
 
           <!-- Tabs -->
           <div class="scan-tabs-bar">
-            <button class="scan-tab active" data-target="camera" style="padding: 12px 16px; background: none; border: none; font-weight: 600; color: var(--primary); border-bottom: 2px solid var(--primary); display: flex; align-items: center; gap: 6px; white-space: nowrap;">
-              ${Icons['camera'](16)} QR Scan
+            <button class="scan-tab active" data-target="camera">
+              ${Icons['camera'](16)} <span>QR Scan</span>
             </button>
-            <button class="scan-tab" data-target="manual" style="padding: 12px 16px; background: none; border: none; font-weight: 500; color: var(--text2); border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px; white-space: nowrap;">
-              ${Icons['file-text'](16)} Manual Input
+            <button class="scan-tab" data-target="manual">
+              ${Icons['file-text'](16)} <span>Manual Input</span>
             </button>
-            <button class="scan-tab" data-target="usb" style="padding: 12px 16px; background: none; border: none; font-weight: 500; color: var(--text2); border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px; white-space: nowrap;">
-              ${Icons['usb'](16)} USB Scanner
+            <button class="scan-tab" data-target="usb">
+              ${Icons['usb'](16)} <span>USB Scanner</span>
             </button>
-            <button class="scan-tab" data-target="facescan" style="padding: 12px 16px; background: none; border: none; font-weight: 500; color: var(--text2); border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px; white-space: nowrap;">
-              ${Icons['face-scan'](16)} Face Scan
+            <button class="scan-tab" data-target="facescan">
+              ${Icons['face-scan'](16)} <span>Face Scan</span>
             </button>
           </div>
 
           <!-- Panels -->
-          <div style="padding: 24px;">
+          <div class="scan-panels">
             
             <!-- USB Panel -->
             <div id="panel-usb" class="scan-panel" style="display: none;">
@@ -90,20 +90,20 @@ export default class ScannerView {
                 <p style="color: var(--text2); font-size: 13px; max-width: 320px; margin: 0 auto 20px;">
                   Click the input below and scan the ID card. The scanner will automatically press Enter.
                 </p>
-                <input type="text" id="scan-usb-input" class="form-input" style="max-width: 300px; margin: 0 auto; text-align: center; font-family: monospace; font-size: 16px; font-weight: bold; border-width: 2px;" placeholder="Scan or type here..." autofocus>
+                <input type="text" id="scan-usb-input" aria-label="USB scanner input" class="form-input" style="max-width: 300px; margin: 0 auto; text-align: center; font-family: monospace; font-size: 16px; font-weight: bold; border-width: 2px;" placeholder="Scan or type here..." autofocus>
               </div>
             </div>
 
             <!-- Manual Panel -->
             <div id="panel-manual" class="scan-panel" style="display: none;">
-              <div style="background: var(--primary-soft); border: 2px dashed var(--primary); opacity: 0.8; border-radius: var(--radius); padding: 32px 24px; text-align: center;">
+              <div style="background: var(--primary-soft); border: 2px dashed var(--primary); border-radius: var(--radius); padding: 32px 24px; text-align: center;">
                 <div style="color: var(--primary); margin-bottom: 12px;">${Icons['edit'](48)}</div>
                 <h3 style="color: var(--primary); margin-bottom: 8px;">Manual Pass Entry</h3>
                 <p style="color: var(--text2); font-size: 13px; max-width: 320px; margin: 0 auto 20px;">
                   Type the Student ID or PGP number exactly as it appears on the record.
                 </p>
                 <div style="display: flex; gap: 8px; max-width: 300px; margin: 0 auto;">
-                  <input type="text" id="scan-manual-input" class="form-input" style="flex: 1; text-align: center; font-family: monospace;" placeholder="Student ID or PGP">
+                  <input type="text" id="scan-manual-input" aria-label="Student ID or PGP number" class="form-input" style="flex: 1; text-align: center; font-family: monospace;" placeholder="Student ID or PGP">
                   <button class="btn btn-primary" id="btn-manual-verify">Verify</button>
                 </div>
               </div>
@@ -125,7 +125,7 @@ export default class ScannerView {
                 <div id="scan-start-ui" style="text-align: center; color: #fff; padding: 24px;">
                   <div style="color: rgba(255,255,255,0.5); margin-bottom: 16px;">${Icons['camera'](48)}</div>
                   <button class="btn btn-accent" id="btn-start-camera" style="padding: 10px 20px;">Start Camera</button>
-                  <p style="color: #aaa; font-size: 11px; margin-top: 12px;">Requires camera permission</p>
+                  <p style="color: #aaa; font-size: 11px; margin-top: 12px;">Your browser will ask to use the camera</p>
                 </div>
 
                 <!-- Active UI (Stop / Switch) -->
@@ -134,7 +134,7 @@ export default class ScannerView {
                     <button id="btn-switch-camera" style="background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 8px 16px; border-radius: 99px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                       ${Icons['refresh'](14)} Switch
                     </button>
-                    <button id="btn-stop-camera" style="background: var(--red); border: none; color: #fff; padding: 8px 16px; border-radius: 99px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                    <button id="btn-stop-camera" style="background: #dc2626; border: none; color: #fff; padding: 8px 16px; border-radius: 99px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                       ${Icons['x-close'](14)} Stop
                     </button>
                   </div>
@@ -201,7 +201,7 @@ export default class ScannerView {
       <div id="scan-result-overlay" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15, 10, 20, 0.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease;">
         <div style="position: relative; width: 100%; max-width: 550px; margin: 20px; animation: modalPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
           <!-- Close Button -->
-          <button id="btn-close-scan-result" style="position: absolute; top: -12px; right: -12px; z-index: 10; background: #fff; border: 2px solid var(--border); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.15); color: var(--text); transition: transform 0.2s, background 0.2s;">
+          <button id="btn-close-scan-result" aria-label="Close scan result" style="position: absolute; top: -12px; right: -12px; z-index: 10; background: #fff; border: 2px solid #e5e7eb; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.15); color: #1f2937; transition: transform 0.2s, background 0.2s;">
             ${Icons['x-close'](18)}
           </button>
           
@@ -213,7 +213,7 @@ export default class ScannerView {
           0% { transform: scale(0.9); opacity: 0; }
           100% { transform: scale(1); opacity: 1; }
         }
-        #btn-close-scan-result:hover { transform: scale(1.1); background: var(--bg-hover); }
+        #btn-close-scan-result:hover { transform: scale(1.1); background: #f0ebf7; }
       </style>
     `;
   }
@@ -239,7 +239,7 @@ export default class ScannerView {
         <div style="padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: ${isDenied ? 'var(--red-s)' : 'transparent'};">
           <div style="flex: 1; min-width: 0;">
             <div style="font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${sName}</div>
-            <div style="font-size: 10px; color: var(--text3);">${log.gate}</div>
+            <div style="font-size: 10px; color: var(--text3);">${escapeHTML(log.gate)}</div>
           </div>
           <div style="text-align: right; flex-shrink: 0;">
             <span class="badge ${isDenied ? 'b-denied' : 'b-active'}">${isDenied ? 'Denied' : 'Granted'}</span>

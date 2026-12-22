@@ -35,18 +35,18 @@ export default class PGPView {
       <div class="card">
         <div class="card-head">
           <div>
-            <div class="card-title">cPermanent Gate Passes (PGP)</div>
+            <div class="card-title">Permanent Gate Passes (PGP)</div>
             <div class="card-sub">Manage active, suspended, and revoked long-term passes</div>
           </div>
         </div>
         
         <div style="padding: 16px; border-bottom: 1px solid var(--border); background: var(--bg-elevated);">
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center;">
-            <div style="flex: 1; min-width: 200px; margin: 0;">
-              <input type="text" id="pgp-search" class="form-input" placeholder="Search ID or Name...">
+          <div class="pgp-filter-bar">
+            <div class="pgp-filter-search">
+              <input type="text" id="pgp-search" class="form-input" aria-label="Search passes" placeholder="Search by ID or name...">
             </div>
-            <div style="width: 150px; margin: 0;">
-              <select id="pgp-filter-grade" class="form-input">
+            <div class="pgp-filter-grade">
+              <select id="pgp-filter-grade" class="form-input" aria-label="Filter by grade">
                 <option value="all">All Grades</option>
                 <option value="Grade 7">Grade 7</option>
                 <option value="Grade 8">Grade 8</option>
@@ -58,8 +58,8 @@ export default class PGPView {
                 <option value="IB2">IB2</option>
               </select>
             </div>
-            <div style="width: 140px; margin: 0;">
-              <input type="text" id="pgp-filter-section" class="form-input" placeholder="Section...">
+            <div class="pgp-filter-section">
+              <input type="text" id="pgp-filter-section" class="form-input" aria-label="Filter by section" placeholder="Section...">
             </div>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="pgp-filters">
               <button class="pill on" data-filter="all">All</button>
@@ -71,10 +71,10 @@ export default class PGPView {
         </div>
 
         <div class="tbl-wrap">
-          <table id="pgp-table">
+          <table id="pgp-table" class="tbl-stack">
             <thead>
               <tr>
-                <th style="width: 40px; text-align: center;"><input type="checkbox" id="pgp-select-all" title="Select all visible"></th>
+                <th style="width: 40px; text-align: center;"><label class="pgp-select-all-label"><input type="checkbox" id="pgp-select-all" title="Select all on this page" aria-label="Select all on this page"><span class="mobile-only">Select all on this page</span></label></th>
                 <th>PGP No.</th>
                 <th>Student</th>
                 <th>Grade/Section</th>
@@ -91,7 +91,7 @@ export default class PGPView {
       </div>
 
       <!-- Floating Bulk Actions Bar -->
-      <div id="pgp-bulk-actions" style="display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--bg-card); box-shadow: 0 10px 30px rgba(0,0,0,0.2); padding: 12px 24px; border-radius: 99px; z-index: 100; align-items: center; gap: 16px; border: 1px solid var(--border);">
+      <div id="pgp-bulk-actions" class="pgp-bulk-bar" style="display: none; position: fixed; left: 50%; transform: translateX(-50%); background: var(--bg-card); box-shadow: 0 10px 30px rgba(0,0,0,0.2); padding: 12px 24px; border-radius: 99px; z-index: 100; align-items: center; gap: 16px; border: 1px solid var(--border);">
         <div style="font-weight: 700; color: var(--primary);">
           <span id="pgp-selected-count">0</span> Selected
         </div>
@@ -102,7 +102,7 @@ export default class PGPView {
       </div>
 
       <!-- Bulk Email Progress Modal -->
-      <div id="modal-bulk-email" class="overlay" style="display: none; align-items: center; justify-content: center; z-index: 9999;">
+      <div id="modal-bulk-email" class="overlay" data-dismiss="button" style="display: none; align-items: center; justify-content: center; z-index: 9999;">
         <div class="modal" style="width: 100%; max-width: 400px; text-align: center; padding: 32px;">
           <div style="color: var(--primary); margin-bottom: 16px;">
             ${Icons['mail'](48)}
@@ -120,9 +120,9 @@ export default class PGPView {
       <div id="modal-pgp-card" class="overlay" style="display: none; align-items: center; justify-content: center; z-index: 9999;">
         <div class="modal" style="width: 100%; max-width: 400px; padding: 0; background: transparent; box-shadow: none;">
           <div style="background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.2);">
-            <div style="background: var(--primary); color: #fff; padding: 16px; text-align: center; position: relative;">
+            <div style="background: var(--primary-fill); color: #fff; padding: 16px; text-align: center; position: relative;">
               <div style="font-weight: 800; font-size: 18px; letter-spacing: 1px;">PERMANENT GATE PASS</div>
-              <button class="close-btn" id="btn-close-pgp-card" style="position: absolute; top: 12px; right: 12px; color: #fff; background: rgba(0,0,0,0.2); border: none; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+              <button class="close-btn" aria-label="Close" id="btn-close-pgp-card" style="position: absolute; top: 12px; right: 12px; color: #fff; background: rgba(0,0,0,0.2); border: none; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
                 ${Icons['x-close'](14)}
               </button>
             </div>
@@ -147,12 +147,9 @@ export default class PGPView {
     }
 
     return passes.map(p => {
-      let statusClass = 'b-active';
-      if (p.status === 'suspended') statusClass = 'b-orange'; // We need to define b-orange in CSS or reuse
-      if (p.status === 'revoked') statusClass = 'b-denied';
-
-      // Fallback colors for status if not perfectly matching
-      let badgeStyle = '';
+      // Archived, inactive and any other status fall back to a neutral badge
+      let badgeStyle = 'background: var(--neutral-s); color: var(--text2);';
+      if (p.status === 'for approval') badgeStyle = 'background: var(--blue-s); color: var(--blue);';
       if (p.status === 'suspended') badgeStyle = 'background: var(--orange-s); color: var(--orange);';
       if (p.status === 'revoked') badgeStyle = 'background: var(--red-s); color: var(--red);';
       if (p.status === 'active') badgeStyle = 'background: var(--green-s); color: var(--green);';
@@ -163,14 +160,14 @@ export default class PGPView {
       return `
         <tr data-status="${escapeHTML(passStatus)}">
           <td style="text-align: center;">
-            <input type="checkbox" class="pgp-row-cb" data-id="${p.id}">
+            <input type="checkbox" class="pgp-row-cb" aria-label="Select ${escapeHTML(passName)}" data-id="${p.id}">
           </td>
           <td>
             <div style="font-family: monospace; font-weight: 700; color: var(--primary);">${escapeHTML(p.pgp)}</div>
           </td>
           <td>
             <div style="display: flex; align-items: center; gap: 10px;">
-              <div style="width: 28px; height: 28px; border-radius: 50%; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--primary); font-weight: 700; font-size: 10px;">
+              <div style="width: 28px; height: 28px; border-radius: 50%; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--primary); font-weight: 700; font-size: 10px; flex-shrink: 0;">
                 ${hasPhoto(p.photo) ? `<img src="${escapeHTML(resolvePhotoUrl(p.photo))}" alt="${escapeHTML(passName)} profile photo" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">` : escapeHTML(passName.substring(0, 2).toUpperCase())}
               </div>
               <div>
@@ -179,7 +176,7 @@ export default class PGPView {
               </div>
             </div>
           </td>
-          <td>
+          <td data-label="Grade">
             <div style="font-weight: 500;">${escapeHTML(p.grade)}</div>
             <div style="font-size: 11px; color: var(--text3);">${escapeHTML(p.section || '—')}</div>
           </td>
@@ -187,7 +184,7 @@ export default class PGPView {
             <span class="badge" style="${badgeStyle}">${escapeHTML(passStatus.toUpperCase())}</span>
           </td>
           <td>
-            <div class="flex gap-8">
+            <div class="flex gap-8 row-actions">
               <button class="btn btn-ghost btn-sm btn-view-pgp" data-id="${p.id}" data-tooltip="View Pass">
                 ${Icons['eye'](16)} View
               </button>
@@ -201,6 +198,8 @@ export default class PGPView {
                 <button class="btn btn-danger btn-sm btn-status-update" data-id="${p.id}" data-action="revoked" data-tooltip="Revoke Pass">
                   Revoke
                 </button>
+              ` : p.status === 'for approval' ? `
+                <span class="pgp-row-note">Approve in Student Registry</span>
               ` : `
                 <button class="btn btn-primary btn-sm btn-status-update" data-id="${p.id}" data-action="active" data-tooltip="Reactivate Pass">
                   Reactivate

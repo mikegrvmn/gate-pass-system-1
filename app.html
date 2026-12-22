@@ -41,10 +41,10 @@
           <div class="urole" id="user-role">Administrator</div>
         </div>
       </div>
-      <button class="sidebar-action" id="btn-logout">
+      <button class="sidebar-action" id="btn-logout" title="Sign out">
         <span id="logout-icon"></span> <span class="sidebar-footer-text">Sign out</span>
       </button>
-      <button class="sidebar-action desktop-only" id="btn-collapse-sidebar">
+      <button class="sidebar-action desktop-only" id="btn-collapse-sidebar" title="Collapse or expand sidebar">
         <span id="collapse-icon"></span> <span class="sidebar-footer-text">Collapse sidebar</span>
       </button>
     </div>
@@ -57,7 +57,7 @@
   <div class="main">
     <!-- Top Bar -->
     <div class="topbar" id="topbar">
-      <button class="topbar-btn" id="btn-menu" title="Toggle sidebar">
+      <button class="topbar-btn" id="btn-menu" title="Toggle sidebar" aria-label="Toggle sidebar">
         <span id="menu-icon"></span>
       </button>
       <span class="topbar-title" id="topbar-title">Dashboard</span>
@@ -68,7 +68,7 @@
             <span id="sync-text" class="desktop-only">Connecting...</span>
           </button>
         </div>
-        <button class="topbar-btn theme-toggle" id="btn-theme" title="Toggle theme">
+        <button class="topbar-btn theme-toggle" id="btn-theme" title="Toggle light or dark theme" aria-label="Toggle light or dark theme">
           <span id="theme-icon"></span>
         </button>
       </div>
@@ -82,7 +82,7 @@
 </div>
 
 <!-- ═══ BOTTOM NAV (Mobile) ═══ -->
-<nav class="bottom-nav" id="bottom-nav">
+<nav class="bottom-nav" id="bottom-nav" aria-label="Main">
   <div class="bottom-nav-inner" id="bottom-nav-inner">
     <!-- Rendered by AppView -->
   </div>
@@ -92,7 +92,7 @@
 <div id="modal-root"></div>
 
 <!-- ═══ TOAST CONTAINER ═══ -->
-<div id="toast-root"></div>
+<div id="toast-root" role="status" aria-live="polite"></div>
 
 <script type="module" src="js/main.js"></script>
 <script>

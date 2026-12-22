@@ -6,20 +6,21 @@ export default class LogsController {
     const defaultGate = controller.model.currentUser?.role === 'guard' && controller.model.currentUser?.gate
       ? controller.model.currentUser.gate
       : 'all';
-    controller.pagination = { page: 1, limit: 25, query: '', gate: defaultGate, grade: 'all', timeFrom: '', timeTo: '' };
+    const kept = controller.keepListState ? controller.pagination : null;
+    controller.pagination = kept || { page: 1, limit: 25, query: '', gate: defaultGate, grade: 'all', timeFrom: '', timeTo: '' };
     
     // Clear Logs
     const btnClear = document.getElementById('logs-btn-clear');
     if (btnClear) {
       btnClear.addEventListener('click', async () => {
         const confirmed = await Dialog.confirm(
-          'Clear Logs',
-          'Are you sure you want to clear all exit logs? This cannot be undone.',
-          { confirmText: 'Yes, Clear All', type: 'danger' }
+          'Clear Logs on This Device',
+          'This clears the exit logs saved in this browser. The records in Google Sheets are kept and will come back at the next sync.',
+          { confirmText: 'Clear on This Device', type: 'danger' }
         );
         if (confirmed) {
           controller.model.clearLogs();
-          controller.view.showToast('Exit logs cleared.');
+          controller.view.showToast('Exit logs cleared on this device.');
           controller.navigateToPage('logs'); // Refresh
         }
       });
@@ -86,8 +87,14 @@ export default class LogsController {
     if (timeFrom) timeFrom.addEventListener('input', filterLogs);
     if (timeTo) timeTo.addEventListener('input', filterLogs);
     
-    // Apply default filters on load
-    applyFilters();
+    // Show the current filters in the freshly rendered controls
+    const p = controller.pagination;
+    if (searchIn) searchIn.value = p.query;
+    if (gateSel) gateSel.value = p.gate;
+    if (gradeSel) gradeSel.value = p.grade;
+    if (timeFrom) timeFrom.value = p.timeFrom;
+    if (timeTo) timeTo.value = p.timeTo;
+    LogsController.updatePagination(controller);
   }
 
   static updatePagination(controller) {
@@ -104,7 +111,11 @@ export default class LogsController {
       
       const p = controller.pagination;
       
-      if (p.query && !sName.includes(p.query)) return false;
+      if (p.query) {
+        const ids = [log.studentId, student && student.studid, student && student.pgp]
+          .map(value => String(value || '').toLowerCase());
+        if (!sName.includes(p.query) && !ids.some(value => value.includes(p.query))) return false;
+      }
       if (p.gate !== 'all' && logGate !== p.gate) return false;
       if (p.grade !== 'all' && sGrade !== p.grade) return false;
       if (p.timeFrom && logTime < p.timeFrom) return false;

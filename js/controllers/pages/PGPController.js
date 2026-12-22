@@ -3,7 +3,8 @@ import { debounce, escapeHTML, generatePaginationHTML, bindPaginationEvents, ren
 
 export default class PGPController {
   static bind(controller) {
-    controller.pgpPagination = { page: 1, limit: 25, query: '', status: 'all', grade: 'all', section: '' };
+    const kept = controller.keepListState ? controller.pgpPagination : null;
+    controller.pgpPagination = kept || { page: 1, limit: 25, query: '', status: 'all', grade: 'all', section: '' };
 
     // PGP Filters
     const pills = document.querySelectorAll('#pgp-filters .pill');
@@ -38,6 +39,13 @@ export default class PGPController {
     if (searchIn) searchIn.addEventListener('input', debouncedFilter);
     if (gradeSel) gradeSel.addEventListener('change', applyFilters);
     if (sectionIn) sectionIn.addEventListener('input', debouncedFilter);
+
+    // Show the current filters in the freshly rendered controls
+    const current = controller.pgpPagination;
+    if (searchIn) searchIn.value = current.query;
+    if (gradeSel) gradeSel.value = current.grade;
+    if (sectionIn) sectionIn.value = current.section;
+    pills.forEach(pill => pill.classList.toggle('on', pill.dataset.filter === current.status));
 
     // Initial render
     PGPController.updatePagination(controller);
@@ -305,12 +313,20 @@ export default class PGPController {
     };
 
     document.querySelectorAll('.btn-email-pgp').forEach(btn => {
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener('click', async (e) => {
         const id = e.currentTarget.dataset.id;
         const student = controller.model.students.find(s => s.id === id);
-        if (student) {
-          processEmails([student]);
+        if (!student) return;
+        if (!student.parentEmail) {
+          controller.view.showToast(`${student.name} has no guardian email. Add one in Student Registry first.`, 'error');
+          return;
         }
+        const confirmed = await Dialog.confirm(
+          'Email Gate Pass',
+          `Send ${student.name}'s gate pass to ${student.parentEmail}?`,
+          { confirmText: 'Send Email', type: 'primary' }
+        );
+        if (confirmed) processEmails([student]);
       });
     });
 
@@ -319,12 +335,17 @@ export default class PGPController {
       // Remove existing listener to prevent duplicates on re-render
       const newBtn = btnBulkEmail.cloneNode(true);
       btnBulkEmail.parentNode.replaceChild(newBtn, btnBulkEmail);
-      newBtn.addEventListener('click', () => {
+      newBtn.addEventListener('click', async () => {
         const selectedIds = Array.from(document.querySelectorAll('.pgp-row-cb:checked')).map(cb => cb.dataset.id);
         const studentsToEmail = selectedIds.map(id => controller.model.students.find(s => s.id === id)).filter(s => s);
-        if (studentsToEmail.length > 0) {
-          processEmails(studentsToEmail);
-        }
+        if (studentsToEmail.length === 0) return;
+        const count = studentsToEmail.length;
+        const confirmed = await Dialog.confirm(
+          'Email Gate Passes',
+          `Email ${count} gate pass${count === 1 ? '' : 'es'} to the students' guardians?`,
+          { confirmText: `Send ${count} Email${count === 1 ? '' : 's'}`, type: 'primary' }
+        );
+        if (confirmed) processEmails(studentsToEmail);
       });
     }
 

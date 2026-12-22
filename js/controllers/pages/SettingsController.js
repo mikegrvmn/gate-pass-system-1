@@ -104,24 +104,17 @@ export default class SettingsController {
     const btnClear = document.getElementById('settings-clear-db');
     if (btnClear) {
       btnClear.addEventListener('click', async () => {
-        const confirmed1 = await Dialog.confirm(
-          'CRITICAL WARNING',
-          'This will permanently delete ALL students and logs. Are you absolutely sure?',
-          { confirmText: 'Delete All', type: 'danger' }
+        const confirmed = await Dialog.confirm(
+          'Clear Data on This Device',
+          'This removes the students and exit logs saved in this browser, then reloads them from Google Sheets. The records in Google Sheets are not deleted.',
+          { confirmText: 'Clear and Reload', type: 'danger' }
         );
-        if (confirmed1) {
-          const confirmed2 = await Dialog.confirm(
-            'Final Confirmation',
-            'Are you REALLY sure? This cannot be undone.',
-            { confirmText: 'Yes, Delete Everything', type: 'danger' }
-          );
-          if (confirmed2) {
-            controller.model.students = [];
-            controller.model.exitLogs = [];
-            controller.model.cacheAll();
-            controller.view.showToast('All database records cleared', 'error');
-            setTimeout(() => window.location.reload(), 1000);
-          }
+        if (confirmed) {
+          controller.model.students = [];
+          controller.model.exitLogs = [];
+          controller.model.cacheAll();
+          controller.view.showToast('Data on this device cleared. Reloading...', 'info');
+          setTimeout(() => window.location.reload(), 1000);
         }
       });
     }

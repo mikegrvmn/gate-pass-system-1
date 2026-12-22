@@ -1,4 +1,5 @@
 import Icons from '../icons.js';
+import { ROLE_PERMISSIONS } from '../config.js';
 import DashboardView from './DashboardView.js';
 import StudentsView from './StudentsView.js';
 import ScannerView from './ScannerView.js';
@@ -39,12 +40,6 @@ const NAV_SECTIONS = [
     ]
   }
 ];
-
-const ROLE_PERMISSIONS = {
-  admin: ['dashboard', 'students', 'scanner', 'logs', 'pgp', 'reports', 'users', 'settings'],
-  secretary: ['dashboard', 'students', 'logs'],
-  guard: ['dashboard', 'scanner', 'logs']
-};
 
 // Bottom nav shows only the most-used pages
 const BOTTOM_NAV_ITEMS = [
@@ -93,7 +88,7 @@ export default class AppView {
         allowedItems.forEach(item => {
           const isActive = this.currentPage === item.id ? 'active' : '';
           html += `
-            <button class="nav-item ${isActive}" data-page="${item.id}">
+            <button class="nav-item ${isActive}" ${isActive ? 'aria-current="page"' : ''} title="${item.label}" data-page="${item.id}">
               <span class="nav-icon">${Icons[item.icon](16)}</span>
               <span class="nav-label">${item.label}</span>
             </button>
@@ -159,7 +154,7 @@ export default class AppView {
     const isMoreActive = hasMore && !mobileItems.find(m => m.id === this.currentPage);
 
     let html = mobileItems.map(item => `
-      <button class="bottom-nav-item ${this.currentPage === item.id ? 'active' : ''}" data-page="${item.id}">
+      <button class="bottom-nav-item ${this.currentPage === item.id ? 'active' : ''}" ${this.currentPage === item.id ? 'aria-current="page"' : ''} data-page="${item.id}">
         ${Icons[item.icon](20)}
         <span>${item.label}</span>
       </button>
@@ -193,10 +188,17 @@ export default class AppView {
       dot.className = 'badge b-active';
       if (model.lastSyncTime) {
         const secs = Math.floor((Date.now() - model.lastSyncTime) / 1000);
-        text.textContent = secs < 60 ? `Synced ${secs}s ago` : `Synced ${Math.floor(secs/60)}m ago`;
+        text.textContent = secs < 60 ? 'Synced just now' : `Synced ${Math.floor(secs / 60)}m ago`;
       } else {
         text.textContent = 'Online';
       }
+    }
+
+    // Phones show only the dot, so the button itself has to say what it means.
+    const btn = document.getElementById('btn-sync');
+    if (btn) {
+      btn.title = `${text.textContent}. Tap to sync now.`;
+      btn.setAttribute('aria-label', btn.title);
     }
   }
 
@@ -221,6 +223,7 @@ export default class AppView {
     // Update topbar title
     const title = document.getElementById('topbar-title');
     if (title) title.textContent = PAGE_TITLES[pageId] || 'e-gatepass';
+    document.title = `${PAGE_TITLES[pageId] || 'Dashboard'} | SISC e-Gatepass`;
 
     // The app shell is only ever rendered for a signed-in user
     if (sidebar) sidebar.style.display = '';
@@ -384,8 +387,12 @@ export default class AppView {
     toast.className = `toast ${cssClass}`;
     toast.innerHTML = `${Icons[iconName](16)} <span></span>`;
     toast.querySelector('span').textContent = String(msg);
+    // Problems stay up longer: they usually need to be read, not just noticed.
+    const duration = type === 'error' || type === 'warning' ? 7000 : 4000;
+    toast.style.setProperty('--toast-hide-at', `${duration - 300}ms`);
+    if (type === 'error') toast.setAttribute('role', 'alert');
     root.appendChild(toast);
-    setTimeout(() => toast.remove(), 4000);
+    setTimeout(() => toast.remove(), duration);
   }
 }
 

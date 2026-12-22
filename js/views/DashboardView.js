@@ -1,13 +1,13 @@
 import Icons from '../icons.js';
 import { escapeHTML, resolvePhotoUrl, hasPhoto, schoolDateKey, schoolTimeKey } from '../utils.js';
-import { SCHOOL_YEAR_LABEL, SCHOOL_TIME_ZONE } from '../config.js';
+import { ROLE_PERMISSIONS, SCHOOL_YEAR_LABEL, SCHOOL_TIME_ZONE } from '../config.js';
 
 export default class DashboardView {
   static render(model) {
     const students = model.students || [];
     const logs = model.exitLogs || [];
     const user = model.currentUser;
-    const isGuard = user && user.role === 'guard';
+    const canOpen = page => (ROLE_PERMISSIONS[user && user.role] || []).includes(page);
 
     // ── Date & time calculations ──────────────────────────
     const now = new Date();
@@ -16,13 +16,12 @@ export default class DashboardView {
     const todayGranted = todayLogs.filter(l => l.result !== 'denied').length;
     const todayDenied = todayLogs.filter(l => l.result === 'denied').length;
 
-    // Yesterday comparison for trend indicator
+    // Yesterday's total, for context next to today's
     // Anchor at noon in Manila before subtracting a day to avoid local-timezone drift.
     const yesterday = new Date(`${today}T12:00:00+08:00`);
     yesterday.setUTCDate(yesterday.getUTCDate() - 1);
     const yesterdayStr = schoolDateKey(yesterday);
-    const yesterdayExits = logs.filter(l => l.timestamp && schoolDateKey(l.timestamp) === yesterdayStr).length;
-    const exitDiff = todayLogs.length - yesterdayExits;
+    const yesterdayExits = logs.filter(l => l.timestamp && l.result !== 'denied' && schoolDateKey(l.timestamp) === yesterdayStr).length;
 
     // General stats
     const totalStudents = students.length;
@@ -35,14 +34,9 @@ export default class DashboardView {
     const roleText = String(user && user.role || '');
     const userRole = roleText ? roleText.charAt(0).toUpperCase() + roleText.slice(1) : '';
 
-    // Trend arrow
-    const trendIcon = exitDiff > 0 ? '▲' : exitDiff < 0 ? '▼' : '—';
-    const trendColor = exitDiff > 0 ? 'var(--green)' : exitDiff < 0 ? 'var(--red)' : 'var(--text3)';
-    const trendText = exitDiff !== 0 ? `${Math.abs(exitDiff)} vs yesterday` : 'Same as yesterday';
-
     // Grade breakdown from today's logs
     const gradeBreakdown = {};
-    todayLogs.forEach(log => {
+    todayLogs.filter(l => l.result !== 'denied').forEach(log => {
       const student = model.getStudentByPassId(log.studentId) || model.getStudentByStudId(log.studentId);
       const grade = student ? (student.grade || 'Unknown') : 'Unknown';
       gradeBreakdown[grade] = (gradeBreakdown[grade] || 0) + 1;
@@ -53,6 +47,18 @@ export default class DashboardView {
     // System health
     const lastSyncAgo = model.lastSyncTime ? this.timeAgo(model.lastSyncTime) : 'Never';
     const offlineQueue = model.writeQueue ? model.writeQueue.length : 0;
+
+    // A stat card links to its page only for roles that can open that page.
+    const statCard = (page, body) => canOpen(page)
+      ? `<a class="stat dash-stat-link" href="#${page}" data-nav="${page}">${body}</a>`
+      : `<div class="stat">${body}</div>`;
+
+    const quickActions = [
+      { page: 'scanner', id: 'dash-btn-scan', icon: 'scan-line', label: 'Gate Scanner', css: 'dash-action-primary' },
+      { page: 'students', id: 'dash-btn-enroll', icon: 'plus', label: 'Enroll Student', css: 'dash-action-teal' },
+      { page: 'logs', id: 'dash-btn-quick-logs', icon: 'file-text', label: 'Exit Logs', css: '' },
+      { page: 'reports', id: 'dash-btn-reports', icon: 'bar-chart', label: 'Reports', css: '' }
+    ].filter(action => canOpen(action.page));
 
     return `
       <!-- ── Greeting Banner ──────────────────────────────── -->
@@ -70,30 +76,30 @@ export default class DashboardView {
 
       <!-- ── Stat Cards (clickable) ───────────────────────── -->
       <div class="stats-row">
-        <a class="stat dash-stat-link" data-nav="pgp">
+        ${statCard('pgp', `
           <div class="stat-icon">${Icons['shield-check'](20)}</div>
           <div class="stat-val" style="color:var(--accent-d);">${activePGP}</div>
           <div class="stat-lbl">Active PGP Passes</div>
           <div class="stat-sub">Valid for ${SCHOOL_YEAR_LABEL}</div>
-        </a>
-        <a class="stat dash-stat-link" data-nav="students">
+        `)}
+        ${statCard('students', `
           <div class="stat-icon">${Icons['users'](20)}</div>
           <div class="stat-val" style="color:var(--primary);">${totalStudents}</div>
           <div class="stat-lbl">Enrolled Students</div>
           <div class="stat-sub">Registered in system</div>
-        </a>
-        <a class="stat dash-stat-link" data-nav="logs">
+        `)}
+        ${statCard('logs', `
           <div class="stat-icon">${Icons['door-open'](20)}</div>
-          <div class="stat-val" style="color:var(--green);">${todayLogs.length}</div>
+          <div class="stat-val" style="color:var(--green);">${todayGranted}</div>
           <div class="stat-lbl">Today's Exits</div>
-          <div class="stat-sub"><span style="color:${trendColor};font-weight:700;">${trendIcon} ${trendText}</span></div>
-        </a>
-        <a class="stat dash-stat-link" data-nav="logs">
+          <div class="stat-sub">${yesterdayExits} yesterday</div>
+        `)}
+        ${statCard('logs', `
           <div class="stat-icon">${Icons['x-circle'](20)}</div>
           <div class="stat-val" style="color:var(--red);">${todayDenied}</div>
           <div class="stat-lbl">Denied Today</div>
           <div class="stat-sub">${todayDenied === 0 ? 'No denied attempts' : `${todayDenied} blocked scan${todayDenied !== 1 ? 's' : ''}`}</div>
-        </a>
+        `)}
       </div>
 
       <!-- ── Main Content Grid ────────────────────────────── -->
@@ -138,28 +144,11 @@ export default class DashboardView {
             </div>
             <div class="card-body">
               <div class="dash-actions-grid">
-                <button class="dash-action-btn dash-action-primary" id="dash-btn-scan">
-                  ${Icons['scan-line'](20)}
-                  <span>Gate Scanner</span>
-                </button>
-                ${!isGuard ? `
-                <button class="dash-action-btn dash-action-teal" id="dash-btn-enroll">
-                  ${Icons['plus'](20)}
-                  <span>Enroll Student</span>
-                </button>` : ''}
-                <button class="dash-action-btn" id="dash-btn-quick-logs">
-                  ${Icons['file-text'](20)}
-                  <span>Exit Logs</span>
-                </button>
-                ${!isGuard ? `
-                <button class="dash-action-btn" id="dash-btn-reports">
-                  ${Icons['bar-chart'](20)}
-                  <span>Reports</span>
-                </button>` : `
-                <button class="dash-action-btn" id="dash-btn-settings">
-                  ${Icons['settings-gear'](20)}
-                  <span>Settings</span>
-                </button>`}
+                ${quickActions.map(action => `
+                <button class="dash-action-btn ${action.css}" id="${action.id}">
+                  ${Icons[action.icon](20)}
+                  <span>${action.label}</span>
+                </button>`).join('')}
               </div>
             </div>
           </div>
